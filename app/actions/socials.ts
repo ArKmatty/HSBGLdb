@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { supabaseAdmin } from "@/lib/supabase";
-import { revalidatePath, revalidateTag } from "next/cache";
+import { revalidatePath } from "next/cache";
 import { cookies, headers } from "next/headers";
 import crypto from "crypto";
 
@@ -182,7 +182,6 @@ export async function approveSubmission(id: string) {
     }
 
     revalidatePath("/admin/socials");
-    revalidateTag("player-socials", { expire: 0 });
     return { success: true };
   } catch (err) {
     console.error("[SocialAdmin] Unexpected error:", err);
@@ -241,7 +240,10 @@ export async function loginAdmin(password: string) {
     return { success: false, error: `Too many attempts. Try again in ${remaining}m.` };
   }
 
-  if (password !== ADMIN_SECRET) {
+  const passwordBuffer = Buffer.from(password);
+  const secretBuffer = Buffer.from(ADMIN_SECRET);
+  
+  if (passwordBuffer.length !== secretBuffer.length || !crypto.timingSafeEqual(passwordBuffer, secretBuffer)) {
     const newCount = (attempt?.count || 0) + 1;
     if (newCount >= MAX_ATTEMPTS) {
       loginAttempts.set(ip, { count: newCount, lockedUntil: now + LOCKOUT_MS });

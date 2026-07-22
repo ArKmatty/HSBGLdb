@@ -11,6 +11,37 @@ const CACHE_PLAYER_LIVE_SECONDS = 120;
 // Key: lowercase player name, Value: { result, expiry }
 const playerLiveCache = new Map<string, { result: BlizzardPlayerLive | null; expiry: number }>();
 const PLAYER_LIVE_CACHE_TTL_MS = CACHE_PLAYER_LIVE_SECONDS * 1000;
+const PLAYER_LIVE_CACHE_MAX_SIZE = 500;
+
+function evictExpiredCacheEntries() {
+  const now = Date.now();
+  for (const [key, entry] of playerLiveCache) {
+    if (entry.expiry <= now) {
+      playerLiveCache.delete(key);
+    }
+  }
+}
+
+function getCachedPlayerLive(key: string): BlizzardPlayerLive | null | undefined {
+  const entry = playerLiveCache.get(key);
+  if (!entry) return undefined;
+  if (entry.expiry <= Date.now()) {
+    playerLiveCache.delete(key);
+    return undefined;
+  }
+  return entry.result;
+}
+
+function setCachedPlayerLive(key: string, result: BlizzardPlayerLive | null) {
+  if (playerLiveCache.size >= PLAYER_LIVE_CACHE_MAX_SIZE) {
+    evictExpiredCacheEntries();
+    if (playerLiveCache.size >= PLAYER_LIVE_CACHE_MAX_SIZE) {
+      const firstKey = playerLiveCache.keys().next().value;
+      if (firstKey !== undefined) playerLiveCache.delete(firstKey);
+    }
+  }
+  playerLiveCache.set(key, { result, expiry: Date.now() + PLAYER_LIVE_CACHE_TTL_MS });
+}
 
 // Cache durations (in seconds)
 // - Leaderboard: 180s (3min) - balances freshness with TTFB performance
@@ -282,10 +313,9 @@ export const getPlayerLiveStats = unstable_cache(
   async (name: string, preferredRegion?: string | null): Promise<BlizzardPlayerLive | null> => {
     // Check in-memory cache first
     const cacheKey = name.toLowerCase();
-    const now = Date.now();
-    const cached = playerLiveCache.get(cacheKey);
-    if (cached && cached.expiry > now) {
-      return cached.result;
+    const cached = getCachedPlayerLive(cacheKey);
+    if (cached !== undefined) {
+      return cached;
     }
 
     const regions = ['EU', 'US', 'AP', 'CN'];
@@ -336,7 +366,7 @@ export const getPlayerLiveStats = unstable_cache(
                 rating: p.rating,
                 region: 'CN',
               };
-              playerLiveCache.set(cacheKey, { result, expiry: now + PLAYER_LIVE_CACHE_TTL_MS });
+              setCachedPlayerLive(cacheKey, result);
               return result;
             }
           } catch (e) {
@@ -369,7 +399,7 @@ export const getPlayerLiveStats = unstable_cache(
 
         if (match) {
           const result = { ...match, region };
-          playerLiveCache.set(cacheKey, { result, expiry: now + PLAYER_LIVE_CACHE_TTL_MS });
+          setCachedPlayerLive(cacheKey, result);
           return result;
         }
       } catch (e) {
@@ -377,7 +407,7 @@ export const getPlayerLiveStats = unstable_cache(
       }
     }
 
-    playerLiveCache.set(cacheKey, { result: null, expiry: now + PLAYER_LIVE_CACHE_TTL_MS });
+    setCachedPlayerLive(cacheKey, null);
     return null;
   },
   ['player-live'],

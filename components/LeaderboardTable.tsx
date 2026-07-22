@@ -335,7 +335,7 @@ export default function LeaderboardTable({ players, twitchStatuses: initialTwitc
           <input
             ref={searchInputRef}
             type="text"
-            placeholder={`Search all players or filter on this page...`}
+            placeholder={`Search players...`}
             value={searchTerm}
             onChange={e => setSearchTerm(e.target.value)}
             onKeyDown={e => {
@@ -356,7 +356,6 @@ export default function LeaderboardTable({ players, twitchStatuses: initialTwitc
               }
             }}
             aria-label="Search players"
-            aria-expanded={showSuggestions}
             aria-haspopup="listbox"
             style={{
               flex: 1,

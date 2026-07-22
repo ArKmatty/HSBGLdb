@@ -100,11 +100,6 @@ export default async function RootLayout({
         price: '0',
         priceCurrency: 'USD',
       },
-      aggregateRating: {
-        '@type': 'AggregateRating',
-        ratingValue: '4.8',
-        reviewCount: '100',
-      },
       author: {
         '@type': 'Organization',
         name: 'Hearthstone Battlegrounds Leaderboard',

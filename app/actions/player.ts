@@ -1,11 +1,35 @@
 "use server";
 import { supabaseAdmin } from '@/lib/supabase';
 import { getPlayerLiveStats } from '@/lib/blizzard';
+import { headers } from 'next/headers';
 
 type SearchPlayer = { accountId: string; rating: number };
 type SearchPlayersResult =
   | { success: true; players: SearchPlayer[] }
   | { success: false; error: string };
+
+const SEARCH_MAX_REQUESTS = 30;
+const SEARCH_WINDOW_MS = 60 * 1000; // 1 minute
+const searchRateLimit = new Map<string, { count: number; resetAt: number }>();
+
+async function checkSearchRateLimit(): Promise<boolean> {
+  const headersList = await headers();
+  const ip = headersList.get('x-forwarded-for') || headersList.get('x-real-ip') || 'unknown';
+  const now = Date.now();
+  const entry = searchRateLimit.get(ip);
+
+  if (!entry || entry.resetAt <= now) {
+    searchRateLimit.set(ip, { count: 1, resetAt: now + SEARCH_WINDOW_MS });
+    return true;
+  }
+
+  if (entry.count >= SEARCH_MAX_REQUESTS) {
+    return false;
+  }
+
+  entry.count++;
+  return true;
+}
 
 /**
  * Retrieves player rating history from Supabase.
@@ -59,6 +83,12 @@ export async function getPlayerHistory(name: string, region?: string, limit = 10
  */
 export async function searchPlayers(query: string): Promise<SearchPlayersResult> {
   if (!query || query.length < 3) return { success: true, players: [] };
+  
+  const allowed = await checkSearchRateLimit();
+  if (!allowed) {
+    return { success: false, error: "Too many search requests. Please wait a moment." };
+  }
+
   try {
     // The trigram index on accountId makes the ILIKE filter efficient
     // Fetch up to 100 rows to ensure we get 10 unique players (accounts for duplicates in history)

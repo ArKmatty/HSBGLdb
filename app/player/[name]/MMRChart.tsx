@@ -1,10 +1,9 @@
 "use client";
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { XAxis, YAxis, Tooltip, ResponsiveContainer, AreaChart, Area } from 'recharts';
 import { ChartSkeleton } from '@/components/Skeleton';
-
-type TimeRange = '24h' | '7d' | '30d' | 'all';
+import { type TimeRange, formatXAxisDate, formatTooltipDate, RANGE_MS } from '@/lib/chartUtils';
 
 interface HistoryPoint {
   mmr: number;
@@ -14,61 +13,22 @@ interface HistoryPoint {
   isLive?: boolean;
 }
 
-interface LiveData {
-  rating: number;
-  rank: number;
-  region: string;
-  accountid: string;
-}
-
-const RANGE_MS: Record<TimeRange, number> = {
-  '24h': 24 * 60 * 60 * 1000,
-  '7d': 7 * 24 * 60 * 60 * 1000,
-  '30d': 30 * 24 * 60 * 60 * 1000,
-  'all': Infinity,
-};
-
-function formatXAxisDate(timestamp: number, range: TimeRange, locale: string): string {
-  const d = new Date(timestamp);
-  if (range === '24h') {
-    return d.toLocaleTimeString(locale === 'it' ? 'it-IT' : 'en-US', { hour: '2-digit', minute: '2-digit' });
-  }
-  if (range === '7d') {
-    const today = new Date();
-    const yesterday = new Date(today);
-    yesterday.setDate(today.getDate() - 1);
-    if (d.toDateString() === today.toDateString()) return 'Today';
-    if (d.toDateString() === yesterday.toDateString()) return 'Yesterday';
-    return d.toLocaleDateString(locale === 'it' ? 'it-IT' : 'en-US', { weekday: 'short' });
-  }
-  return d.toLocaleDateString(locale === 'it' ? 'it-IT' : 'en-US', { month: 'short', day: 'numeric' });
-}
-
-function formatTooltipDate(timestamp: number, locale: string): string {
-  return new Date(timestamp).toLocaleString(locale === 'it' ? 'it-IT' : 'en-US', {
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-}
-
 interface MMRChartProps {
   historyData: HistoryPoint[];
-  liveData: LiveData | null;
   timeRange: TimeRange;
   locale: string;
   loadingHistory: boolean;
 }
 
-export default function MMRChart({ historyData, liveData, timeRange, locale, loadingHistory }: MMRChartProps) {
+export default function MMRChart({ historyData, timeRange, locale, loadingHistory }: MMRChartProps) {
+  const [currentTime] = useState(() => Date.now());
+
   const chartData = useMemo(() => {
-    const cutoff = timeRange === 'all' ? 0 : Date.now() - RANGE_MS[timeRange];
+    const cutoff = timeRange === 'all' ? 0 : currentTime - RANGE_MS[timeRange];
     const filtered = historyData.filter(h => h.timestamp >= cutoff);
     
-    // Simple passthrough - bucketization done by parent
     return filtered;
-  }, [historyData, timeRange]);
+  }, [historyData, timeRange, currentTime]);
 
   const xAxisTicks = useMemo(() => {
     const maxTicks = 6;

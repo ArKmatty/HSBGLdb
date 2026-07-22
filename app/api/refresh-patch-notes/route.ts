@@ -7,10 +7,7 @@ export async function POST(request: NextRequest) {
   const authHeader = request.headers.get('authorization');
   const token = authHeader?.replace('Bearer ', '');
   
-  const isCronCall = token === AUTH_TOKEN && AUTH_TOKEN;
-  const isManualCall = !AUTH_TOKEN || !token;
-  
-  if (!isCronCall && !isManualCall) {
+  if (!AUTH_TOKEN || token !== AUTH_TOKEN) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
