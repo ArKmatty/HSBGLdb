@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { Heart, TrendingUp, TrendingDown, Minus } from "lucide-react";
 import { useWatchlist } from "@/lib/watchlist";
-import { translations, type Locale } from "@/lib/i18n";
+import { translations } from "@/lib/i18n";
+import { useLocale } from "@/lib/locale";
 
 interface WatchedPlayer {
   name: string;
@@ -14,21 +15,16 @@ interface WatchedPlayer {
 
 export default function WatchlistWidget({
   players,
-  locale,
-  region,
 }: {
   players?: WatchedPlayer[];
-  locale: Locale;
-  region?: string;
 }) {
   const { watchlist, removeFromWatchlist } = useWatchlist();
+  const locale = useLocale();
   const t = translations[locale];
 
   if (watchlist.length === 0) {
     return null;
   }
-
-  const regionParam = region || "EU";
 
   return (
     <section
@@ -80,7 +76,7 @@ export default function WatchlistWidget({
               }}
             >
               <Link
-                href={`/player/${name}?region=${regionParam}`}
+                href={`/player/${encodeURIComponent(name)}`}
                 style={{
                   flex: 1,
                   fontSize: 13,

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { revalidatePath, revalidateTag } from 'next/cache';
 import { refreshPatchNotes } from '@/lib/patchNotes';
 
 const AUTH_TOKEN = process.env.CRON_SECRET;
@@ -13,6 +14,8 @@ export async function POST(request: NextRequest) {
 
   try {
     const result = await refreshPatchNotes();
+    revalidateTag('patch-notes', { expire: 0 });
+    revalidatePath('/patch-notes');
     return NextResponse.json(result);
   } catch (err) {
     console.error('[API] Refresh patch notes error:', err);

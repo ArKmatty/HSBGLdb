@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
-import { headers } from "next/headers";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
-import { detectLocale } from "@/lib/i18n";
+import { LocaleProvider } from "@/lib/locale";
 import SiteNav from "@/components/SiteNav";
 import SiteFooter from "@/components/SiteFooter";
 import SkipLink from "@/components/SkipLink";
@@ -64,12 +63,11 @@ export const metadata: Metadata = {
   },
 };
 
-export default async function RootLayout({
+export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const locale = detectLocale(await headers());
   const baseUrl = getBaseUrl() || 'https://your-domain.com';
   const jsonLd = [
     {
@@ -108,10 +106,15 @@ export default async function RootLayout({
   ];
 
    return (
-     <html lang={locale === 'it' ? 'it' : 'en'} className={`${inter.className} h-full antialiased`}>
+     <html lang="en" className={`${inter.className} h-full antialiased`}>
         <head>
           <link rel="icon" href="/logo.png" />
           <meta name="google-site-verification" content="UVgbouKh4yyEjxMXG3eCkmR_9K07WoUHPGDHVzWJpQs" />
+          <script
+            dangerouslySetInnerHTML={{
+              __html: "try{if((navigator.language||'').toLowerCase().startsWith('it'))document.documentElement.lang='it'}catch(e){}",
+            }}
+          />
           <script
             type="application/ld+json"
             dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
@@ -119,13 +122,15 @@ export default async function RootLayout({
         </head>
       <body className="min-h-full flex flex-col">
         <SkipLink />
-        <WatchlistProvider>
-          <SiteNav />
-          <main id="main-content" style={{ flex: 1 }}>
-          {children}
-          </main>
-          <SiteFooter />
-        </WatchlistProvider>
+        <LocaleProvider>
+          <WatchlistProvider>
+            <SiteNav />
+            <main id="main-content" style={{ flex: 1 }}>
+            {children}
+            </main>
+            <SiteFooter />
+          </WatchlistProvider>
+        </LocaleProvider>
         <GitHubLink />
         <Analytics />
         <SpeedInsights />

@@ -2,8 +2,8 @@
 import { useSyncExternalStore, useCallback } from 'react';
 import Link from 'next/link';
 import { Clock, X } from 'lucide-react';
-import type { Locale } from '@/lib/i18n';
 import { translations } from '@/lib/i18n';
+import { useLocale } from '@/lib/locale';
 
 const EMPTY_ARRAY: string[] = [];
 
@@ -37,8 +37,9 @@ function subscribe(onStoreChange: () => void) {
   return () => window.removeEventListener('storage', handler);
 }
 
-export default function RecentSearches({ locale }: { locale: Locale }) {
+export default function RecentSearches() {
   const recent = useSyncExternalStore(subscribe, getSnapshot, () => EMPTY_ARRAY);
+  const locale = useLocale();
   const t = translations[locale];
 
   const remove = useCallback((name: string) => {
@@ -62,7 +63,7 @@ export default function RecentSearches({ locale }: { locale: Locale }) {
         {recent.map(name => (
           <div key={name} style={{ display: 'flex', alignItems: 'center', gap: 2 }}>
             <Link
-              href={`/player/${name}`}
+              href={`/player/${encodeURIComponent(name)}`}
               style={{
                 padding: '8px 14px',
                 borderRadius: 8,

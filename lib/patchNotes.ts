@@ -1,3 +1,4 @@
+import { unstable_cache } from 'next/cache';
 import { supabaseAdmin } from './supabase';
 
 export interface PatchNote {
@@ -462,8 +463,14 @@ export async function refreshPatchNotes(): Promise<{ success: boolean; count?: n
   };
 }
 
+const getCachedPatchNotes = unstable_cache(
+  async (limit: number) => fetchPatchNotes(limit),
+  ['patch-notes-list'],
+  { revalidate: 3600, tags: ['patch-notes'] }
+);
+
 export async function getPatchNotes(limit = 10): Promise<PatchNote[]> {
-  const cached = await fetchPatchNotes(limit);
+  const cached = await getCachedPatchNotes(limit);
 
   if (cached.length === 0) {
     const isBuilding = process.env.NEXT_PHASE === 'phase-production-build';

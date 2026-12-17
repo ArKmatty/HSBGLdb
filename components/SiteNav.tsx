@@ -1,7 +1,7 @@
 "use client";
 import Link from 'next/link';
 import Image from 'next/image';
-import { usePathname, useSearchParams } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { Search, TrendingUp, Sun, Moon, FileText, Menu, X } from 'lucide-react';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { searchPlayers } from '@/app/actions/player';
@@ -13,9 +13,10 @@ const REGIONS = ['EU', 'US', 'AP', 'CN'] as const;
 
 export default function SiteNav() {
   const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const currentRegion = searchParams.get('region') || 'EU';
-  const isHome = pathname === '/';
+  const regionMatch = pathname.match(/^\/region\/([^/]+)/);
+  const currentRegion = regionMatch ? regionMatch[1].split('-')[0].toUpperCase() : 'EU';
+  const isHome = pathname === '/' || pathname.startsWith('/region/');
+  const regionHref = (r: string) => (r === 'EU' ? '/' : `/region/${r.toLowerCase()}`);
 
   const [searchOpen, setSearchOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -148,7 +149,7 @@ export default function SiteNav() {
               {REGIONS.map(r => (
                 <Link
                   key={r}
-                  href={`/?region=${r}&page=1`}
+                  href={regionHref(r)}
                   prefetch={true}
                   style={{
                     padding: '6px 12px',
@@ -307,7 +308,7 @@ export default function SiteNav() {
                 {REGIONS.map(r => (
                   <Link
                     key={r}
-                    href={`/?region=${r}&page=1`}
+                    href={regionHref(r)}
                     prefetch={true}
                     onClick={() => setMobileMenuOpen(false)}
                     style={{

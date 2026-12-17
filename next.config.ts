@@ -39,6 +39,13 @@ const nextConfig: NextConfig = {
       dynamic: 60,  // 60s stale time for dynamic pages (faster navigation)
     },
   },
+  async redirects() {
+    return [
+      // EU page 1 lives at the root URL; keep the /region/eu aliases canonical
+      { source: '/region/eu', destination: '/', permanent: true },
+      { source: '/region/eu/page/1', destination: '/', permanent: true },
+    ];
+  },
   async headers() {
     return [
       {

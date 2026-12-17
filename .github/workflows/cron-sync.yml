@@ -13,55 +13,22 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Trigger leaderboard sync
-        run: |
-          echo "=== Debug Info ==="
-          echo "SITE_URL: ${{ secrets.SITE_URL }}"
-          echo "CRON_SECRET present: ${{ secrets.CRON_SECRET != '' && 'yes' || 'no' }}"
-          echo ""
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
 
-          echo "=== Calling API ==="
-          SITE_URL="${{ secrets.SITE_URL }}"
-          SITE_URL="${SITE_URL%/}"
-          FULL_URL="${SITE_URL}/api/cron/sync"
-          echo "URL: $FULL_URL"
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
 
-          RESPONSE=$(curl -v -L -w "\n%{http_code}" \
-            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
-            "$FULL_URL" 2>&1)
-
-          HTTP_CODE=$(echo "$RESPONSE" | tail -n1)
-          BODY=$(echo "$RESPONSE" | sed '$d')
-
-          echo ""
-          echo "=== Response ==="
-          echo "HTTP Code: $HTTP_CODE"
-          echo "Body: $BODY"
-
-          if [ "$HTTP_CODE" -ne 200 ]; then
-            echo "Sync failed with HTTP $HTTP_CODE"
-            exit 1
-          fi
-
-      - name: Warm cache after sync
-        if: success()
-        run: |
-          echo "=== Warming cache ==="
-          WARM_SITE_URL="${{ secrets.SITE_URL }}"
-          WARM_SITE_URL="${WARM_SITE_URL%/}"
-          WARM_URL="${WARM_SITE_URL}/api/warm-cache"
-
-          WARM_RESPONSE=$(curl -s -w "\n%{http_code}" \
-            -X POST \
-            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
-            -H "Content-Type: application/json" \
-            "$WARM_URL" 2>&1)
-
-          WARM_HTTP=$(echo "$WARM_RESPONSE" | tail -n1)
-          WARM_BODY=$(echo "$WARM_RESPONSE" | sed '$d')
-
-          echo "Warm cache HTTP: $WARM_HTTP"
-          echo "Response: $WARM_BODY"
+      - name: Run leaderboard sync
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          CN_SEASON_ID: ${{ secrets.CN_SEASON_ID }}
+        run: node scripts/sync-leaderboard.mjs
 
       - name: Report failure to GitHub Issues
         if: failure()

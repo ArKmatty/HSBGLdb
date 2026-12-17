@@ -6,7 +6,8 @@ import { ChevronLeft, TrendingUp, Trophy, Activity, Swords, Globe, Award } from 
 import Link from 'next/link';
 import { bucketizeHistory } from '@/lib/stats';
 import { type TimeRange, TIME_RANGES, RANGE_MS } from '@/lib/chartUtils';
-import type { Translations, Locale } from '@/lib/i18n';
+import { homeHref } from '@/lib/home';
+import { useLocale, useTranslations } from '@/lib/locale';
 import ScrollToTop from '@/components/ScrollToTop';
 import { ChartSkeleton } from '@/components/Skeleton';
 
@@ -59,14 +60,13 @@ interface InitialData {
 
 interface PlayerPageClientProps {
   decodedName: string;
-  urlRegion: string | undefined;
-  locale: Locale;
-  t: Translations;
   initialData: InitialData;
 }
 
-export default function PlayerPageClient({ decodedName, urlRegion, locale, t, initialData }: PlayerPageClientProps) {
-  const { historyData, liveData, twitchData, stats, latestSnapshotRating } = initialData;
+export default function PlayerPageClient({ decodedName, initialData }: PlayerPageClientProps) {
+  const { historyData, liveData, twitchData, stats, latestSnapshotRating, playerRegion } = initialData;
+  const locale = useLocale();
+  const t = useTranslations();
   const [timeRange, setTimeRange] = useState<TimeRange>('7d');
   const [currentTime] = useState(() => Date.now());
 
@@ -98,7 +98,7 @@ export default function PlayerPageClient({ decodedName, urlRegion, locale, t, in
       <div style={{ maxWidth: 880, margin: '0 auto', padding: '20px 20px 64px' }}>
 
         <Link
-          href={`/?region=${urlRegion || 'EU'}`}
+          href={homeHref((playerRegion || liveData?.region || 'EU').toLowerCase(), 1)}
           style={{
             display: 'inline-flex',
             alignItems: 'center',

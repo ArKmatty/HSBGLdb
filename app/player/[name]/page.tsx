@@ -1,24 +1,27 @@
-import type { Metadata, ResolvingMetadata } from 'next';
-import { headers } from 'next/headers';
+import type { Metadata } from 'next';
 import { getPlayerLiveStats } from '@/lib/blizzard';
+import { getPlayerHistory } from '@/lib/playerHistory';
 import { supabaseAdmin } from '@/lib/supabase';
 import { computeStats } from '@/lib/stats';
-import { detectLocale, translations } from '@/lib/i18n';
 import PlayerPageClient from './PlayerPageClient';
+
+// ISR: player pages are generated on first request and cached at the CDN
+export const revalidate = 600;
+
+// Return an empty array to enable runtime ISR for all player paths
+export function generateStaticParams() {
+  return [];
+}
 
 type Props = {
   params: Promise<{ name: string }>;
-  searchParams: Promise<{ region?: string }>;
 };
 
 function getBaseUrl() {
   return process.env.NEXT_PUBLIC_SITE_URL || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : '');
 }
 
-export async function generateMetadata(
-  { params }: Props,
-  parent: ResolvingMetadata,
-): Promise<Metadata> {
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const name = decodeURIComponent((await params).name);
 
   let rating = 0;
@@ -36,7 +39,6 @@ export async function generateMetadata(
     // Use defaults if fetch fails
   }
 
-  const previous = await parent;
   const title = `${name} — Hearthstone Battlegrounds Stats`;
   const description = `View MMR history, live ranking, and Twitch status for Hearthstone Battlegrounds player ${name}.`;
 
@@ -48,7 +50,6 @@ export async function generateMetadata(
     title,
     description,
     openGraph: {
-      ...previous.openGraph,
       title,
       description,
       url,
@@ -56,7 +57,6 @@ export async function generateMetadata(
       images: [{ url: ogImage, width: 1200, height: 630, alt: `${name} MMR Stats` }],
     },
     twitter: {
-      ...previous.twitter,
       title,
       description,
       card: 'summary_large_image',
@@ -68,17 +68,12 @@ export async function generateMetadata(
   };
 }
 
-export default async function PlayerPage({ params, searchParams }: Props) {
+export default async function PlayerPage({ params }: Props) {
   const { name } = await params;
-  const { region: urlRegion } = await searchParams;
   const decodedName = decodeURIComponent(name);
-  const locale = detectLocale(await headers());
-  const t = translations[locale];
-
-  let playerRegion: string | undefined = urlRegion?.toUpperCase();
 
   const [liveResult, twitchResult] = await Promise.all([
-    getPlayerLiveStats(decodedName, playerRegion).catch(() => null),
+    getPlayerLiveStats(decodedName).catch(() => null),
     (async () => {
       try {
         const { data: socials } = await supabaseAdmin
@@ -93,35 +88,12 @@ export default async function PlayerPage({ params, searchParams }: Props) {
     })(),
   ]);
 
-  if (liveResult) {
-    playerRegion = playerRegion || liveResult.region;
-  }
+  const playerRegion = liveResult?.region;
+  const historyResult = await getPlayerHistory(decodedName, playerRegion);
 
-  const historyResult = await (async () => {
-    try {
-      let query = supabaseAdmin
-        .from('leaderboard_history')
-        .select('rating, created_at, rank, region')
-        .eq('accountId', decodedName);
-
-      if (playerRegion) {
-        query = query.eq('region', playerRegion);
-      }
-
-      query = query.order('created_at', { ascending: true }).limit(500);
-      const { data: history, error } = await query;
-
-      if (error) throw error;
-      return history || [];
-    } catch (err) {
-      console.error('[PlayerPage] History fetch error:', err);
-      return [];
-    }
-  })();
-
-  const historyData = historyResult.map((h: { rating: number; created_at: string }) => ({
+  const historyData = historyResult.map((h) => ({
     mmr: h.rating,
-    date: new Date(h.created_at).toLocaleTimeString(locale === 'it' ? 'it-IT' : 'en-US', { hour: '2-digit', minute: '2-digit' }),
+    date: new Date(h.created_at).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
     timestamp: new Date(h.created_at).getTime(),
     fullDate: h.created_at,
   }));
@@ -149,9 +121,6 @@ export default async function PlayerPage({ params, searchParams }: Props) {
   return (
     <PlayerPageClient
       decodedName={decodedName}
-      urlRegion={urlRegion?.toUpperCase()}
-      locale={locale}
-      t={t}
       initialData={initialData}
     />
   );

@@ -246,6 +246,7 @@ export async function GET(request: Request) {
     revalidateTag('movers', { expire: 0 });
     revalidateTag('fallers', { expire: 0 });
     revalidateTag('player-live', { expire: 0 });
+    revalidateTag('player-history', { expire: 0 });
 
     return NextResponse.json({
       success: true,

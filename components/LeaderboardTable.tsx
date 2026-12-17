@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import type { Locale } from "@/lib/i18n";
 import { translations } from "@/lib/i18n";
+import { useLocale } from "@/lib/locale";
 import { EmptyState } from "./EmptyState";
 import { getTwitchStatusesForLeaderboard } from "@/app/actions/twitch";
 import { searchPlayers } from "@/app/actions/player";
@@ -43,13 +44,11 @@ const LeaderboardRow = memo(function LeaderboardRow({
   player,
   idx,
   twitchData,
-  region,
   locale,
 }: {
   player: Player;
   idx: number;
   twitchData?: { isLive: boolean; twitchUsername?: string; title?: string; viewerCount?: number };
-  region?: string;
   locale: Locale;
 }) {
   const diff = player.lastRating ? player.rating - player.lastRating : 0;
@@ -103,7 +102,7 @@ const LeaderboardRow = memo(function LeaderboardRow({
       <td style={{ padding: '12px 16px', minWidth: 0 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
           <Link
-            href={`/player/${player.accountid}?region=${region || 'EU'}`}
+            href={`/player/${encodeURIComponent(player.accountid)}`}
             style={{
               fontSize: 14,
               fontWeight: 600,
@@ -180,7 +179,8 @@ const LeaderboardRow = memo(function LeaderboardRow({
   );
 });
 
-export default function LeaderboardTable({ players, twitchStatuses: initialTwitchStatuses = {}, locale, region }: { players: Player[]; twitchStatuses?: Record<string, { isLive: boolean; twitchUsername?: string; title?: string; viewerCount?: number }>; locale: Locale; region?: string }) {
+export default function LeaderboardTable({ players, twitchStatuses: initialTwitchStatuses = {} }: { players: Player[]; twitchStatuses?: Record<string, { isLive: boolean; twitchUsername?: string; title?: string; viewerCount?: number }> }) {
+  const locale = useLocale();
   const [twitchStatuses, setTwitchStatuses] = useState(initialTwitchStatuses);
   const [searchTerm, setSearchTerm] = useState("");
   const [sortKey, setSortKey] = useState<SortKey>('rank');
@@ -193,28 +193,27 @@ export default function LeaderboardTable({ players, twitchStatuses: initialTwitc
   const router = useRouter();
   const t = translations[locale];
 
-  // Debounced server-side search
+  // Debounced server-side search (suggestions are only shown for 3+ characters)
   useEffect(() => {
-    if (searchTerm.length < 3) {
-      setSearchSuggestions([]);
-      setShowSuggestions(false);
-      return;
-    }
+    if (searchTerm.length < 3) return;
 
-    setIsSearching(true);
+    let cancelled = false;
     const timer = setTimeout(async () => {
+      setIsSearching(true);
       const response = await searchPlayers(searchTerm);
-      if (response.success) {
-        setSearchSuggestions(response.players);
-      } else {
-        setSearchSuggestions([]);
-      }
+      if (cancelled) return;
+      setSearchSuggestions(response.success ? response.players : []);
       setShowSuggestions(true);
       setIsSearching(false);
     }, 150);
 
-    return () => clearTimeout(timer);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
   }, [searchTerm]);
+
+  const visibleSuggestions = searchTerm.length >= 3 && showSuggestions ? searchSuggestions : [];
 
   // Close suggestions when clicking outside
   useEffect(() => {
@@ -276,8 +275,8 @@ export default function LeaderboardTable({ players, twitchStatuses: initialTwitc
   const handleSelectPlayer = useCallback((player: { accountId: string; rating: number }) => {
     setSearchTerm('');
     setShowSuggestions(false);
-    router.push(`/player/${encodeURIComponent(player.accountId)}?region=${region || 'EU'}`);
-  }, [region, router]);
+    router.push(`/player/${encodeURIComponent(player.accountId)}`);
+  }, [router]);
 
   // Only use search for autocomplete navigation, not page filtering
   const sorted = useMemo(() => {
@@ -340,15 +339,15 @@ export default function LeaderboardTable({ players, twitchStatuses: initialTwitc
             onChange={e => setSearchTerm(e.target.value)}
             onKeyDown={e => {
               // Navigate suggestions with arrows
-              if (e.key === 'ArrowDown' && showSuggestions && searchSuggestions.length > 0) {
+              if (e.key === 'ArrowDown' && visibleSuggestions.length > 0) {
                 e.preventDefault();
                 const firstItem = document.querySelector('[data-search-suggestion]') as HTMLElement;
                 firstItem?.focus();
               }
               // Enter to select first suggestion
-              if (e.key === 'Enter' && showSuggestions && searchSuggestions.length > 0) {
+              if (e.key === 'Enter' && visibleSuggestions.length > 0) {
                 e.preventDefault();
-                handleSelectPlayer(searchSuggestions[0]);
+                handleSelectPlayer(visibleSuggestions[0]);
               }
               // Escape to close suggestions
               if (e.key === 'Escape') {
@@ -414,7 +413,7 @@ export default function LeaderboardTable({ players, twitchStatuses: initialTwitc
         </div>
 
         {/* Autocomplete dropdown */}
-        {showSuggestions && searchSuggestions.length > 0 && (
+        {visibleSuggestions.length > 0 && (
           <div
             role="listbox"
             aria-label="Search suggestions"
@@ -431,7 +430,7 @@ export default function LeaderboardTable({ players, twitchStatuses: initialTwitc
               zIndex: 50,
             }}
           >
-            {searchSuggestions.map((player, idx) => (
+            {visibleSuggestions.map((player, idx) => (
               <button
                 key={player.accountId}
                 data-search-suggestion
@@ -441,7 +440,7 @@ export default function LeaderboardTable({ players, twitchStatuses: initialTwitc
                   padding: '10px 14px',
                   background: idx === 0 ? 'var(--bg-elevated)' : 'transparent',
                   border: 'none',
-                  borderBottom: idx < searchSuggestions.length - 1 ? '1px solid var(--border-dim)' : 'none',
+                  borderBottom: idx < visibleSuggestions.length - 1 ? '1px solid var(--border-dim)' : 'none',
                   color: 'var(--text-primary)',
                   fontSize: 13,
                   fontWeight: 500,
@@ -549,7 +548,6 @@ export default function LeaderboardTable({ players, twitchStatuses: initialTwitc
                     player={player}
                     idx={idx}
                     twitchData={twitchData}
-                    region={region}
                     locale={locale}
                   />
                 );

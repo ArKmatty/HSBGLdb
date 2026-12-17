@@ -5,6 +5,7 @@ import { TrendingUp, TrendingDown, ChevronRight } from 'lucide-react';
 import { useState, useEffect, useRef, memo } from 'react';
 import type { Locale } from '@/lib/i18n';
 import { translations } from '@/lib/i18n';
+import { useLocale } from '@/lib/locale';
 
 interface Mover {
   accountid: string;
@@ -16,7 +17,6 @@ interface Mover {
 const MoverCard = memo(function MoverCard({
   player,
   idx,
-  region,
   type,
   accentColor,
   borderColor,
@@ -24,7 +24,6 @@ const MoverCard = memo(function MoverCard({
 }: {
   player: Mover;
   idx: number;
-  region: string;
   type: 'mover' | 'faller';
   accentColor: string;
   borderColor: string;
@@ -32,7 +31,7 @@ const MoverCard = memo(function MoverCard({
 }) {
   return (
     <Link
-      href={`/player/${player.accountid}?region=${region}`}
+      href={`/player/${encodeURIComponent(player.accountid)}`}
       style={{
         display: 'flex',
         flexDirection: 'column',
@@ -93,7 +92,8 @@ const MoverCard = memo(function MoverCard({
   );
 });
 
-export default function TopMoversWidget({ players, fallers, locale, region }: { players: Mover[]; fallers?: Mover[]; locale: Locale; region?: string }) {
+export default function TopMoversWidget({ players, fallers }: { players: Mover[]; fallers?: Mover[] }) {
+  const locale = useLocale();
   const t = translations[locale];
   if (!players || players.length === 0) {
     return (
@@ -111,8 +111,6 @@ export default function TopMoversWidget({ players, fallers, locale, region }: { 
     );
   }
 
-  const regionParam = region || 'EU';
-
   return (
     <section style={{ marginBottom: 28 }}>
       {/* Top Movers */}
@@ -123,7 +121,7 @@ export default function TopMoversWidget({ players, fallers, locale, region }: { 
         </h2>
       </div>
 
-      <ScrollableMovers cards={players} region={regionParam} type="mover" locale={locale} />
+      <ScrollableMovers cards={players} type="mover" />
 
       {/* Top Fallers */}
       {fallers && fallers.length > 0 && (
@@ -135,7 +133,7 @@ export default function TopMoversWidget({ players, fallers, locale, region }: { 
             </h2>
           </div>
 
-          <ScrollableMovers cards={fallers} region={regionParam} type="faller" locale={locale} />
+          <ScrollableMovers cards={fallers} type="faller" />
         </>
       )}
     </section>
@@ -143,10 +141,10 @@ export default function TopMoversWidget({ players, fallers, locale, region }: { 
 }
 
 // Sub-component for scrollable mover cards with fade indicator
-function ScrollableMovers({ cards, region, type, locale }: { cards: { accountid: string; diff: number; rating: number }[]; region: string; type: 'mover' | 'faller'; locale: Locale }) {
+function ScrollableMovers({ cards, type }: { cards: { accountid: string; diff: number; rating: number }[]; type: 'mover' | 'faller' }) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [canScrollRight, setCanScrollRight] = useState(false);
-  const t = translations[locale];
+  const locale = useLocale();
   const accentColor = type === 'mover' ? 'var(--green)' : 'var(--red)';
   const borderColor = type === 'mover' ? 'var(--green)' : 'var(--red)';
 
@@ -190,7 +188,6 @@ function ScrollableMovers({ cards, region, type, locale }: { cards: { accountid:
             key={p.accountid}
             player={p}
             idx={idx}
-            region={region}
             type={type}
             accentColor={accentColor}
             borderColor={borderColor}
