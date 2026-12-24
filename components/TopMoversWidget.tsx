@@ -31,6 +31,7 @@ const MoverCard = memo(function MoverCard({
 }) {
   return (
     <Link
+      prefetch={false}
       href={`/player/${encodeURIComponent(player.accountid)}`}
       style={{
         display: 'flex',

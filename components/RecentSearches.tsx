@@ -63,6 +63,7 @@ export default function RecentSearches() {
         {recent.map(name => (
           <div key={name} style={{ display: 'flex', alignItems: 'center', gap: 2 }}>
             <Link
+              prefetch={false}
               href={`/player/${encodeURIComponent(name)}`}
               style={{
                 padding: '8px 14px',

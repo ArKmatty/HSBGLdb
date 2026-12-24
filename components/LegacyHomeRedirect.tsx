@@ -2,9 +2,7 @@
 
 import { useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { homeHref } from '@/lib/home';
-
-const VALID_REGIONS = new Set(['eu', 'us', 'ap', 'cn']);
+import { homeHref, parseRegionSlug, MAX_PAGE } from '@/lib/home';
 
 /**
  * Legacy leaderboard URLs used query strings (/?region=US&page=2).
@@ -26,16 +24,12 @@ export default function LegacyHomeRedirect() {
       .map(r => r.trim().toLowerCase())
       .filter(Boolean);
 
-    let slug: string;
-    if (parts.includes('all')) {
-      slug = 'all';
-    } else {
-      const valid = parts.filter(p => VALID_REGIONS.has(p));
-      slug = valid.length > 0 ? Array.from(new Set(valid)).join('-') : 'eu';
-    }
+    const slug = parts.includes('all')
+      ? 'all'
+      : parseRegionSlug(parts.filter(p => parseRegionSlug(p)).join('-'))?.slug ?? 'eu';
 
     const parsedPage = parseInt(pageParam || '1', 10);
-    const page = Number.isFinite(parsedPage) && parsedPage >= 1 ? parsedPage : 1;
+    const page = Number.isFinite(parsedPage) && parsedPage >= 1 ? Math.min(parsedPage, MAX_PAGE) : 1;
 
     const target = homeHref(slug, page);
     const current = `/${searchParams.toString() ? `?${searchParams.toString()}` : ''}`;

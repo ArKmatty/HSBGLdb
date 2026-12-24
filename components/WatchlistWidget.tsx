@@ -76,6 +76,7 @@ export default function WatchlistWidget({
               }}
             >
               <Link
+                prefetch={false}
                 href={`/player/${encodeURIComponent(name)}`}
                 style={{
                   flex: 1,

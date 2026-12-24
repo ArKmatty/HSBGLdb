@@ -5,7 +5,7 @@ import LegacyHomeRedirect from '@/components/LegacyHomeRedirect';
 import { buildHomeMetadata, getSiteBaseUrl, parseRegionSlug } from '@/lib/home';
 
 // ISR: CDN serves the cached HTML, function only runs on revalidation
-export const revalidate = 180;
+export const revalidate = 600;
 
 const DEFAULT_REGION = parseRegionSlug('eu')!;
 

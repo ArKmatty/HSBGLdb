@@ -1,6 +1,6 @@
 import { getLeaderboard, getMultiRegionLeaderboard } from '@/lib/blizzard';
 import { getMoversAndFallers } from '@/lib/stats';
-import { homeHref } from '@/lib/home';
+import { homeHref, MAX_PAGE } from '@/lib/home';
 import LeaderboardTable from './LeaderboardTable';
 import TopMoversWidget from './TopMoversWidget';
 import RecentSearches from './RecentSearches';
@@ -91,7 +91,7 @@ export default async function HomeContent({
         {/* Pagination */}
         <HomePagination
           currentPage={currentPage}
-          hasNext={players.length >= 10}
+          hasNext={players.length >= 10 && currentPage < MAX_PAGE}
           prevHref={currentPage > 1 ? homeHref(slug, currentPage - 1) : null}
           nextHref={homeHref(slug, currentPage + 1)}
         />

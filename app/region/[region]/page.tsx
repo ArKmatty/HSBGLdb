@@ -1,10 +1,10 @@
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import HomeContent from '@/components/HomeContent';
-import { buildHomeMetadata, getSiteBaseUrl, parseRegionSlug } from '@/lib/home';
+import { buildHomeMetadata, getSiteBaseUrl, homeHref, parseRegionSlug } from '@/lib/home';
 
 // ISR: all region paths are generated on first request and then cached at the CDN
-export const revalidate = 180;
+export const revalidate = 600;
 
 export function generateStaticParams() {
   return [];
@@ -25,6 +25,7 @@ export default async function RegionHomePage({ params }: Props) {
   const { region } = await params;
   const parsed = parseRegionSlug(region);
   if (!parsed) notFound();
+  if (parsed.slug !== region) permanentRedirect(homeHref(parsed.slug, 1));
 
   return (
     <HomeContent

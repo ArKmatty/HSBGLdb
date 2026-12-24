@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
 
 export const REGION_CODES = ['EU', 'US', 'AP', 'CN'] as const;
-export type RegionCode = typeof REGION_CODES[number];
+
+// Deeper pages only serve crawlers: each one costs a render and 10 Blizzard calls.
+export const MAX_PAGE = 40;
 
 export function getSiteBaseUrl(): string {
   return process.env.NEXT_PUBLIC_SITE_URL || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : '');
@@ -18,13 +20,14 @@ export interface ParsedRegion {
   regions: string[];
   isMultiRegion: boolean;
   displayRegion: string;
-  /** Canonical lowercase slug, e.g. "eu", "us", "eu-us", "all" */
+  /** Canonical lowercase slug: "eu", "us", "ap", "cn" or "all" */
   slug: string;
 }
 
 /**
  * Parse a region slug used in /region/[region] routes.
- * Accepts "eu", "us", "ap", "cn", "all", or a hyphen-separated combination (e.g. "eu-us").
+ * Accepts "eu", "us", "ap", "cn", "all". Old hyphen combinations (e.g. "eu-us")
+ * resolve to "all", so callers can redirect when the slug differs from the URL.
  */
 export function parseRegionSlug(rawSlug: string): ParsedRegion | null {
   const normalized = rawSlug.trim().toLowerCase();
@@ -47,13 +50,13 @@ export function parseRegionSlug(rawSlug: string): ParsedRegion | null {
   if (!valid) return null;
 
   const unique = Array.from(new Set(upper));
-  const isMultiRegion = unique.length > 1;
-  const slug = unique.map(r => r.toLowerCase()).join('-');
+  if (unique.length > 1) return parseRegionSlug('all');
+
   return {
     regions: unique,
-    isMultiRegion,
-    displayRegion: isMultiRegion ? unique.join(' + ') : unique[0],
-    slug,
+    isMultiRegion: false,
+    displayRegion: unique[0],
+    slug: unique[0].toLowerCase(),
   };
 }
 

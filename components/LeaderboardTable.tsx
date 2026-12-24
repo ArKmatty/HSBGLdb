@@ -102,6 +102,7 @@ const LeaderboardRow = memo(function LeaderboardRow({
       <td style={{ padding: '12px 16px', minWidth: 0 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
           <Link
+            prefetch={false}
             href={`/player/${encodeURIComponent(player.accountid)}`}
             style={{
               fontSize: 14,

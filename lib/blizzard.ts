@@ -1,11 +1,10 @@
 import { supabaseAdmin } from './supabase';
-import { ingestLeaderboardSnapshot } from './ingest';
 import { unstable_cache } from 'next/cache';
 import type { BlizzardLeaderboardRow, BlizzardLeaderboardData, BlizzardPlayerLive, LeaderboardHistoryRecord } from './types';
 
-const REVALIDATE_SECONDS = 60;
-const CACHE_LEADERBOARD_SECONDS = 180; // 3 minutes (reduced from 5min) - better balance of freshness vs performance
-const CACHE_PLAYER_LIVE_SECONDS = 120;
+const REVALIDATE_SECONDS = 600;
+const CACHE_LEADERBOARD_SECONDS = 600; // the sync runs every 2 hours, 10 minutes is fresh enough
+const CACHE_PLAYER_LIVE_SECONDS = 600;
 
 // In-memory cache for player live stats to avoid redundant lookups within the cache window
 // Key: lowercase player name, Value: { result, expiry }
@@ -42,11 +41,6 @@ function setCachedPlayerLive(key: string, result: BlizzardPlayerLive | null) {
   }
   playerLiveCache.set(key, { result, expiry: Date.now() + PLAYER_LIVE_CACHE_TTL_MS });
 }
-
-// Cache durations (in seconds)
-// - Leaderboard: 180s (3min) - balances freshness with TTFB performance
-// - Player live stats: 120s (moderate freshness acceptable)
-// - Top movers/fallers: 600s (10min, computed stats change slowly)
 
 function isValidLeaderboardPage(data: unknown): data is BlizzardLeaderboardData {
   return typeof data === 'object' && data !== null;
@@ -272,8 +266,6 @@ async function fetchRegionLeaderboard(region: string, page: number): Promise<Bli
     .flatMap(data => data.leaderboard?.rows || []);
 
   if (currentPlayers.length === 0) return [];
-
-  void ingestLeaderboardSnapshot(region, currentPlayers);
 
   const playerNames = currentPlayers.map(p => p.accountid);
   const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();

@@ -128,38 +128,13 @@ export async function searchPlayers(query: string): Promise<SearchPlayersResult>
 }
 
 /**
- * Retrieves live player stats from Blizzard API with auto-snapshot functionality.
- * Saves a snapshot to history if rating changed and cooldown period passed.
+ * Retrieves live player stats from the Blizzard API.
+ * Read-only: history is written by the scheduled sync alone.
  * @param name - The player's account ID (battle tag)
- * @param lastHistoryRating - Optional last known rating for snapshot comparison
- * @param lastHistoryDate - Optional last snapshot date for cooldown check
- * @param region - Optional preferred region to search first (prevents region collision)
- * @returns Object with success status and live player data, or error message
  */
-export async function getPlayerLive(name: string, lastHistoryRating?: number, lastHistoryDate?: string, region?: string | null) {
-  const start = Date.now();
+export async function getPlayerLive(name: string) {
   try {
-    const live = await getPlayerLiveStats(name, region);
-    console.log(`[Perf] Live scan for ${name} fetched/cached in ${Date.now() - start}ms`);
-
-    // Auto-Snapshot Logic
-    if (live) {
-      const now = new Date();
-      const lastTime = lastHistoryDate ? new Date(lastHistoryDate) : new Date(0);
-      
-      // Cooldown 5 minuti
-      if (live.rating !== (lastHistoryRating || 0) && (now.getTime() - lastTime.getTime() > 300000)) {
-         const { error: iError } = await supabaseAdmin.from('leaderboard_history').insert([{
-           accountId: live.accountid,
-           rating: live.rating,
-           rank: live.rank,
-           region: live.region,
-           created_at: now.toISOString()
-         }]);
-         if (!iError) console.log(`[Perf] Auto-Snapshot saved for ${name}`);
-      }
-    }
-
+    const live = await getPlayerLiveStats(name);
     return { success: true, live };
   } catch (error) {
     console.error("Live Action Error:", error);
