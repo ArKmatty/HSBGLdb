@@ -1,5 +1,4 @@
 import type { NextConfig } from "next";
-import { withSentryConfig } from "@sentry/nextjs";
 
 const nextConfig: NextConfig = {
   images: {
@@ -60,11 +59,11 @@ const nextConfig: NextConfig = {
             key: 'Content-Security-Policy',
             value: [
               "default-src 'self'",
-              "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://va.vercel-scripts.com https://*.sentry.io",
+              "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://va.vercel-scripts.com",
               "style-src 'self' 'unsafe-inline'",
               "img-src 'self' data: https:",
               "font-src 'self' data:",
-              "connect-src 'self' https://*.supabase.co https://*.blizzard.com https://*.blizzard.cn https://id.twitch.tv https://api.twitch.tv https://va.vercel-scripts.com https://*.sentry.io",
+              "connect-src 'self' https://*.supabase.co https://*.blizzard.com https://*.blizzard.cn https://id.twitch.tv https://api.twitch.tv https://va.vercel-scripts.com",
               "frame-ancestors 'none'",
               "form-action 'self'",
               "base-uri 'self'",
@@ -76,7 +75,4 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default withSentryConfig(nextConfig, {
-  org: process.env.SENTRY_ORG,
-  project: process.env.SENTRY_PROJECT,
-});
+export default nextConfig;

@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import { getPatchNotes } from '@/lib/patchNotes';
 import PatchNotesList from './PatchNotesList';
-import RefreshButton from './RefreshButton';
 
 function getBaseUrl() {
   return process.env.NEXT_PUBLIC_SITE_URL || 'https://hsbg-leaderboard.vercel.app';
@@ -62,7 +61,6 @@ export default async function PatchNotesPage() {
                 Leaderboard
               </span>
             </div>
-            <RefreshButton />
           </div>
 
           <div style={{ marginBottom: 20 }}>

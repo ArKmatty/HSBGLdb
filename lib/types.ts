@@ -68,26 +68,6 @@ export interface BlizzardPlayerLive extends BlizzardLeaderboardRow {
 }
 
 /**
- * Blizzard CN API Types
- * @see https://webapi.blizzard.cn/hs-rank-api-server/api
- */
-
-export interface CnLeaderboardItem {
-  position: number;
-  battle_tag: string;
-  score: number;
-}
-
-export interface CnLeaderboardResponse {
-  code: number;
-  message: string;
-  data: {
-    list: CnLeaderboardItem[];
-    total: number;
-  };
-}
-
-/**
  * Supabase Database Types
  */
 
@@ -96,25 +76,5 @@ export interface LeaderboardHistoryRecord {
   rating: number;
   rank: number;
   region: string;
-  created_at: string;
-}
-
-export interface PlayerSocialRecord {
-  accountid: string;
-  twitchusername?: string;
-  twitter?: string;
-  youtube?: string;
-  discord?: string;
-}
-
-export interface SocialSubmissionRecord {
-  id: number;
-  accountid: string;
-  username: string;
-  twitch?: string;
-  youtube?: string;
-  twitter?: string;
-  discord?: string;
-  status: 'pending' | 'approved' | 'rejected';
   created_at: string;
 }

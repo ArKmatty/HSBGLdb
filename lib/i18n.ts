@@ -1,17 +1,5 @@
 export type Locale = 'en' | 'it';
 
-export const SUPPORTED_LOCALES: Locale[] = ['en', 'it'];
-
-export function detectLocale(headers?: Headers): Locale {
-  if (headers) {
-    const acceptLang = headers.get('accept-language') || '';
-    const preferred = acceptLang.split(',')[0].toLowerCase();
-    if (preferred.startsWith('it')) return 'it';
-    if (preferred.startsWith('en')) return 'en';
-  }
-  return 'en';
-}
-
 export function detectLocaleClient(): Locale {
   const lang = typeof navigator !== 'undefined' ? navigator.language : 'en';
   if (lang.toLowerCase().startsWith('it')) return 'it';

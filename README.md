@@ -40,13 +40,12 @@ Live MMR (Matchmaking Rating) rankings for Hearthstone Battlegrounds players acr
 - **[Recharts](https://recharts.org/)** — MMR history visualization and charts
 - **[Lucide React](https://lucide.dev/)** — Consistent icon library
 - **[Zod](https://zod.dev/)** — Schema validation for server actions
-- **[@sentry/nextjs](https://sentry.io/)** — Error tracking and performance monitoring
 - **[@vercel/analytics](https://vercel.com/analytics)** — Usage analytics
 - **[@vercel/speed-insights](https://vercel.com/speed-insights)** — Real-world performance metrics
 
 ### Testing & CI
 - **[Vitest](https://vitest.dev/)** — Unit testing with jsdom environment
-- **GitHub Actions** — Automated cron syncs, patch notes scraping, and cache warming
+- **GitHub Actions** — Automated cron syncs and patch notes scraping
 
 ## 📁 Project Structure
 
@@ -80,7 +79,7 @@ hearthstone-leaderboard/
 ├── public/                 # Static assets
 ├── scripts/                # Dev-only scripts (excluded from lint)
 ├── supabase/               # Database migrations and configuration
-└── .github/workflows/      # GitHub Actions (cron sync, patch notes sync, cache warming)
+└── .github/workflows/      # GitHub Actions (cron sync, patch notes sync)
 ```
 
 ## 🛠 Getting Started
@@ -88,7 +87,7 @@ hearthstone-leaderboard/
 ### Prerequisites
 
 - **Node.js 18+** (LTS recommended)
-- **npm**, **pnpm**, or **yarn**
+- **npm**
 - A **Supabase** project with configured tables
 - **Blizzard API** client credentials
 - **Twitch API** client credentials (optional, for stream status)
@@ -131,12 +130,8 @@ CRON_SECRET=              # For protecting cron endpoints
 ADMIN_SECRET=             # For admin authentication
 
 # Configuration
-CN_SEASON_ID=             # China region season identifier
 SUPABASE_SERVICE_ROLE_KEY=
 
-# Optional (for error tracking)
-SENTRY_ORG=
-SENTRY_PROJECT=
 ```
 
 ### Running the Development Server
@@ -253,7 +248,6 @@ Deployed on **[Vercel](https://vercel.com)**. Pushes to `main` branch trigger au
 |----------|---------|
 | `cron-sync.yml` | Automated leaderboard data synchronization |
 | `patch-notes-sync.yml` | Patch notes scraping automation |
-| `warm-cache.yml` | Cache warming after deployments |
 
 ## 🎨 Styling Conventions
 
@@ -299,7 +293,6 @@ Deployed on **[Vercel](https://vercel.com)**. Pushes to `main` branch trigger au
 
 ### Cache staleness
 - Manual cache invalidation: `revalidateTag('leaderboard')` or `revalidatePath('/path')`
-- Cache warming workflow via `.github/workflows/warm-cache.yml`
 
 ### Build failures
 - Run `npm run lint` to catch TypeScript errors
@@ -308,7 +301,6 @@ Deployed on **[Vercel](https://vercel.com)**. Pushes to `main` branch trigger au
 
 ## 📚 Additional Documentation
 
-- **[QWEN.md](./QWEN.md)** — Comprehensive project documentation and conventions
 - **[AGENTS.md](./AGENTS.md)** — Developer guidelines and code style reference
 
 ## 🤝 Contributing

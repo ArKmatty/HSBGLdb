@@ -24,6 +24,7 @@ npx vitest path/to/test.test.ts  # Run a single test file
 - **App Router** (`app/`) with Server Components by default.
 - **Server Actions** (`app/actions/*.ts`) marked with `"use server"`.
 - **Client Components** (`components/*.tsx`) marked with `"use client"`.
+- **History writes**: only `scripts/sync-leaderboard.mjs` (GitHub Actions) writes `leaderboard_history`; the app reads it.
 - **Data layer**: Supabase — `supabase` (anon key, client-safe, RLS-protected) + `supabaseAdmin` (service role, server-only, bypasses RLS) + Blizzard API (`lib/blizzard.ts`).
 - **Caching**: `unstable_cache` from `next/cache` with explicit revalidate times; `fetch` with `{ next: { revalidate: SECONDS } }` for external APIs.
 - **Path aliases**: `@/*` maps to project root (configured in `tsconfig.json`).
@@ -83,7 +84,7 @@ npx vitest path/to/test.test.ts  # Run a single test file
 
 ### Environment Variables
 - **Client-safe**: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SITE_URL`.
-- **Server-only**: `BLIZZARD_CLIENT_ID/SECRET`, `TWITCH_CLIENT_ID/SECRET`, `CRON_SECRET`, `ADMIN_SECRET`, `CN_SEASON_ID`, `SUPABASE_SERVICE_ROLE_KEY`.
+- **Server-only**: `BLIZZARD_CLIENT_ID/SECRET`, `TWITCH_CLIENT_ID/SECRET`, `CRON_SECRET`, `ADMIN_SECRET`, `SUPABASE_SERVICE_ROLE_KEY`.
 - **Validation at module load**: `lib/supabase.ts` throws immediately if `NEXT_PUBLIC_SUPABASE_URL` or `NEXT_PUBLIC_SUPABASE_ANON_KEY` are missing. Other env vars are read lazily or have fallbacks.
 - Never log or expose secret values. Use placeholder fallbacks in development (see `.env.example`).
 

@@ -4,21 +4,14 @@ import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { RefreshCw, Clock } from 'lucide-react';
 
-const AUTO_REFRESH_INTERVAL = 60; // seconds
-
 export default function DataFreshness({ lastUpdated }: { lastUpdated: number }) {
   const router = useRouter();
   const [secondsAgo, setSecondsAgo] = useState(0);
-  const [nextRefresh, setNextRefresh] = useState(AUTO_REFRESH_INTERVAL);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
   useEffect(() => {
     const tick = () => {
       setSecondsAgo(Math.floor((Date.now() - lastUpdated) / 1000));
-      setNextRefresh(prev => {
-        if (prev <= 1) return AUTO_REFRESH_INTERVAL;
-        return prev - 1;
-      });
     };
     tick();
     const interval = setInterval(tick, 1000);
@@ -31,15 +24,12 @@ export default function DataFreshness({ lastUpdated }: { lastUpdated: number }) 
     // Keep spinner visible briefly for feedback
     await new Promise(r => setTimeout(r, 500));
     setIsRefreshing(false);
-    setNextRefresh(AUTO_REFRESH_INTERVAL);
   }, [router]);
 
   const formatTime = (s: number) => {
     if (s < 60) return `${s}s ago`;
     return `${Math.floor(s / 60)}m ${s % 60}s ago`;
   };
-
-  const progress = (nextRefresh / AUTO_REFRESH_INTERVAL) * 100;
 
   return (
     <div style={{
@@ -57,29 +47,6 @@ export default function DataFreshness({ lastUpdated }: { lastUpdated: number }) 
       }}>
         <Clock size={12} />
         <span>{secondsAgo < 5 ? 'Just now' : formatTime(secondsAgo)}</span>
-      </div>
-
-      <div
-        role="progressbar"
-        aria-valuenow={Math.round(progress)}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-label={`Auto-refresh progress: ${Math.round(progress)}%`}
-        style={{
-          width: 60,
-          height: 3,
-          borderRadius: 2,
-          background: 'var(--bg-subtle)',
-          overflow: 'hidden',
-        }}
-      >
-        <div style={{
-          width: `${progress}%`,
-          height: '100%',
-          borderRadius: 2,
-          background: 'var(--accent)',
-          transition: 'width 1s linear',
-        }} />
       </div>
 
       <button

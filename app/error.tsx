@@ -2,7 +2,6 @@
 
 import { useEffect } from 'react';
 import Link from 'next/link';
-import * as Sentry from '@sentry/nextjs';
 import { AlertTriangle } from 'lucide-react';
 
 export default function Error({
@@ -14,7 +13,6 @@ export default function Error({
 }) {
   useEffect(() => {
     console.error('[App Error]', error);
-    Sentry.captureException(error);
   }, [error]);
 
   return (
