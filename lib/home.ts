@@ -6,7 +6,8 @@ export const REGION_CODES = ['EU', 'US', 'AP', 'CN'] as const;
 export const MAX_PAGE = 40;
 
 export function getSiteBaseUrl(): string {
-  return process.env.NEXT_PUBLIC_SITE_URL || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : '');
+  // A trailing slash in the env var would produce "//player/x" canonicals
+  return (process.env.NEXT_PUBLIC_SITE_URL || 'https://hsbg-ldb.vercel.app').replace(/\/+$/, '');
 }
 
 const REGION_NAMES: Record<string, string> = {

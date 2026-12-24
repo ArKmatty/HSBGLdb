@@ -247,7 +247,7 @@ export async function GET(
             fontWeight: 500,
           }}
         >
-          hearthstone-leaderboard.vercel.app
+          hsbg-ldb.vercel.app
         </div>
       </div>
     ),

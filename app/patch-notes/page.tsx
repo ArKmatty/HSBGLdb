@@ -1,18 +1,16 @@
 import type { Metadata } from 'next';
+import { getSiteBaseUrl } from '@/lib/home';
 import { getPatchNotes } from '@/lib/patchNotes';
 import PatchNotesList from './PatchNotesList';
 
-function getBaseUrl() {
-  return process.env.NEXT_PUBLIC_SITE_URL || 'https://hsbg-leaderboard.vercel.app';
-}
-
 export async function generateMetadata(): Promise<Metadata> {
-  const baseUrl = getBaseUrl();
+  const baseUrl = getSiteBaseUrl();
   const patchNotes = await getPatchNotes(1);
   const latestPatch = patchNotes[0];
 
   return {
-    title: 'Battlegrounds Patch Notes — Hearthstone BG Leaderboard',
+    title: 'Battlegrounds Patch Notes',
+    alternates: { canonical: `${baseUrl}/patch-notes` },
     description: latestPatch?.summary || 'Latest Hearthstone Battlegrounds patch notes, balance changes, and meta updates. Stay current with the newest BG changes.',
     openGraph: {
       title: 'Battlegrounds Patch Notes',

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { getSiteBaseUrl } from '@/lib/home';
 import Image from 'next/image';
 import { getPatchNotes } from '@/lib/patchNotes';
 import Link from 'next/link';
@@ -18,6 +19,7 @@ export async function generateMetadata({ params }: PatchNotePageProps): Promise<
 
   return {
     title: `${patch.title} | Battlegrounds Patch Notes`,
+    alternates: { canonical: `${getSiteBaseUrl()}/patch-notes/${slug}` },
     description: patch.summary || `Battlegrounds patch notes for ${patch.title}`,
   };
 }

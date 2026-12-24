@@ -1,9 +1,8 @@
 import { supabaseAdmin } from '@/lib/supabase';
+import { getSiteBaseUrl } from '@/lib/home';
 
 export default async function sitemap() {
-  // Use explicit production URL — update this to your actual domain
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://hsbg-leaderboard.vercel.app';
-  const cleanBaseUrl = baseUrl.replace(/\/$/, '');
+  const cleanBaseUrl = getSiteBaseUrl();
   
   // EU page 1 lives at the root URL; other regions use path-based ISR routes
   const regionUrls = ['us', 'ap', 'cn', 'all'].map(region => ({

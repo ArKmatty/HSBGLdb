@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getSiteBaseUrl } from '@/lib/home';
 import { Inter } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
@@ -17,10 +18,6 @@ const inter = Inter({
   fallback: ["system-ui", "arial"],
 });
 
-function getBaseUrl() {
-  return process.env.NEXT_PUBLIC_SITE_URL || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : '');
-}
-
 export const metadata: Metadata = {
   title: {
     default: "Hearthstone Battlegrounds Leaderboard — Live MMR Rankings",
@@ -37,7 +34,7 @@ export const metadata: Metadata = {
     type: "website",
     locale: "en_US",
     siteName: "Hearthstone Battlegrounds Leaderboard",
-    url: getBaseUrl() || 'https://your-domain.com',
+    url: getSiteBaseUrl(),
     images: [{ url: "/api/og", width: 1200, height: 630, alt: "Hearthstone BG Leaderboard" }],
   },
   twitter: {
@@ -58,9 +55,6 @@ export const metadata: Metadata = {
       'max-snippet': -1,
     },
   },
-  alternates: {
-    canonical: getBaseUrl() || 'https://your-domain.com',
-  },
 };
 
 export default function RootLayout({
@@ -68,7 +62,7 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const baseUrl = getBaseUrl() || 'https://your-domain.com';
+  const baseUrl = getSiteBaseUrl();
   const jsonLd = [
     {
       '@context': 'https://schema.org',

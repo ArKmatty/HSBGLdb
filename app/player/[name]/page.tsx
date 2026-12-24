@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { getSiteBaseUrl } from '@/lib/home';
 import { getPlayerLiveStats } from '@/lib/blizzard';
 import { getPlayerHistory } from '@/lib/playerHistory';
 import { computeStats } from '@/lib/stats';
@@ -15,10 +16,6 @@ export function generateStaticParams() {
 type Props = {
   params: Promise<{ name: string }>;
 };
-
-function getBaseUrl() {
-  return process.env.NEXT_PUBLIC_SITE_URL || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : '');
-}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const name = decodeURIComponent((await params).name);
@@ -41,7 +38,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const title = `${name} — Hearthstone Battlegrounds Stats`;
   const description = `View MMR history, live ranking, and Twitch status for Hearthstone Battlegrounds player ${name}.`;
 
-  const baseUrl = getBaseUrl();
+  const baseUrl = getSiteBaseUrl();
   const url = `${baseUrl}/player/${encodeURIComponent(name)}`;
   const ogImage = `${baseUrl}/api/og/player/${encodeURIComponent(name)}?rating=${rating}&rank=${rank}&region=${region}&peak=${rating}`;
 
