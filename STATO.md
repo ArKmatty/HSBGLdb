@@ -1,0 +1,65 @@
+# Stato del progetto
+
+Aggiornato al 25 dicembre 2026. Sito: https://hsbg-ldb.vercel.app
+
+## Come funziona
+
+```
+API Blizzard (EU, US, AP, CN)
+        │  GitHub Actions, ogni 2 ore (scripts/sync-leaderboard.mjs, Node 22)
+        ▼
+ingest_snapshot (funzione SQL su Supabase)
+        ├─ players              stato attuale di ogni giocatore, delta 24h
+        └─ leaderboard_history  solo i cambi di punteggio (tenuti 30 giorni)
+        ▼
+Sito Next.js su Vercel (deploy automatico a ogni push su main)
+```
+
+- Schema del database: `supabase/migrations/001_schema.sql`.
+- Il sito non scrive lo storico, lo legge soltanto. Il database è accessibile solo dal server.
+- CN arriva solo dal database; EU, US e AP anche dall'API Blizzard (cache 10 minuti).
+- Top 500 giocatori per regione.
+
+## Chiavi
+
+| Dove | Nomi |
+|---|---|
+| `.env.local` e Vercel | `NEXT_PUBLIC_SUPABASE_URL` (senza `/rest/v1/`), `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `BLIZZARD_CLIENT_ID`, `BLIZZARD_CLIENT_SECRET` |
+| Solo Vercel | `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET` (banner live), `ADMIN_SECRET`, `CRON_SECRET`, `NEXT_PUBLIC_SITE_URL` |
+| GitHub Actions | `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET`, `SITE_URL` |
+
+Le variabili "Solo Vercel" non sono state controllate.
+
+## Limiti da tenere d'occhio
+
+- Supabase Free: 500 MB, pausa dopo una settimana senza attività.
+- GitHub spegne le esecuzioni programmate dopo 60 giorni senza commit.
+- Vercel: il vecchio sito aveva superato i limiti. Controllare i consumi dopo un giorno e dopo una settimana.
+
+## Cosa è cambiato a dicembre 2026
+
+- Ridotti i consumi (cache più lunghe, meno prefetch, pagine limitate).
+- Corretti storico, Top Movers, trend, banner Twitch, tema, canonical e sitemap.
+- Rimossi Sentry, codice morto e file inutili.
+- Nuovo progetto Supabase (il vecchio, 2 GB, non si poteva riattivare). Portati social, richieste e patch notes; lo storico riparte da zero.
+- Corretta la lettura della classifica CN (si fermava a 25 giocatori).
+
+## Da fare
+
+- [ ] Rework di UI e logiche.
+- [ ] Sezione patch notes: non funziona, ferma ad aprile 2026.
+- [ ] Reinviare la sitemap in Search Console.
+- [ ] Aggiornare `README.md`, che descrive ancora parti rimosse (es. `lib/ingest.ts`).
+- [ ] Aggiornare gli strumenti di sviluppo con avvisi di sicurezza (vitest, jsdom).
+- [ ] È probabile che restino altri bug: il progetto non è stato rivisto per intero dopo le modifiche.
+
+## Comandi
+
+```bash
+npm run dev        # sviluppo, localhost:3000
+npm run test:run   # test
+npm run lint
+npm run build
+node --env-file=.env.local scripts/sync-leaderboard.mjs   # sync a mano
+graphify update .  # rigenera il grafo del codice (graphify-out/, solo locale)
+```
