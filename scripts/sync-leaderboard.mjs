@@ -62,14 +62,13 @@ async function saveRegion(region, rows, now) {
 }
 
 async function fetchCnLeaderboard(page) {
-  const apiPage = ((page - 1) * 25) + 1;
   const res = await fetchWithRetry(
-    `${CN_API_BASE}/game/ranks?mode_name=battlegrounds&season_id=${seasonId}&page=${apiPage}&page_size=25`,
+    `${CN_API_BASE}/game/ranks?mode_name=battlegrounds&season_id=${seasonId}&page=${page}&page_size=25`,
     {},
-    `CN Sync page ${apiPage}`
+    `CN Sync page ${page}`
   );
   if (!res.ok) {
-    console.error(`[CN Sync] API error: ${res.status} for page ${apiPage}`);
+    console.error(`[CN Sync] API error: ${res.status} for page ${page}`);
     return [];
   }
   const json = await res.json();
