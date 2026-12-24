@@ -6,11 +6,10 @@ import { ChevronLeft, Trophy, Activity, Swords, AlertCircle, Loader2, GitCompare
 import Link from 'next/link';
 import { getPlayerHistory, getPlayerLive } from '@/app/actions/player';
 import { detectLocaleClient, translations } from '@/lib/i18n';
-import { computeStats } from '@/lib/stats';
+import { computeStats, bucketizeHistory } from '@/lib/stats';
+import { type TimeRange, TIME_RANGES, RANGE_MS } from '@/lib/chartUtils';
 import ScrollToTop from '@/components/ScrollToTop';
 import { ChartSkeleton } from '@/components/Skeleton';
-
-type TimeRange = '24h' | '7d' | '30d' | 'all';
 
 interface HistoryPoint {
   mmr: number;
@@ -28,20 +27,6 @@ interface PlayerData {
 }
 
 const COLORS = ['#e8a838', '#a78bfa'];
-
-const TIME_RANGES: { key: TimeRange; label: string }[] = [
-  { key: '24h', label: '24h' },
-  { key: '7d', label: '7D' },
-  { key: '30d', label: '30D' },
-  { key: 'all', label: 'All' },
-];
-
-const RANGE_MS: Record<TimeRange, number> = {
-  '24h': 24 * 60 * 60 * 1000,
-  '7d': 7 * 24 * 60 * 60 * 1000,
-  '30d': 30 * 24 * 60 * 60 * 1000,
-  'all': Infinity,
-};
 
 export default function ComparePage() {
   const { player1, player2 } = useParams();
@@ -80,18 +65,14 @@ export default function ComparePage() {
       }
 
       const result = await getPlayerHistory(name, region);
-      if (result.success && result.history) {
-        const formatted = result.history.map((h: { rating: number; created_at: string }) => ({
+      const formatted = result.history.map((h: { rating: number; created_at: string }) => ({
           mmr: h.rating,
           date: new Date(h.created_at).toLocaleTimeString(locale === 'it' ? 'it-IT' : 'en-US', { hour: '2-digit', minute: '2-digit' }),
           timestamp: new Date(h.created_at).getTime(),
           fullDate: h.created_at,
         }));
-        const stats = computeStats(formatted);
-        setPlayers(prev => prev.map((p, i) => i === index ? { ...p, history: formatted, stats, loading: false } : p) as [PlayerData, PlayerData]);
-      } else {
-        setPlayers(prev => prev.map((p, i) => i === index ? { ...p, loading: false, error: result.error || 'Failed to load' } : p) as [PlayerData, PlayerData]);
-      }
+      const stats = computeStats(formatted);
+      setPlayers(prev => prev.map((p, i) => i === index ? { ...p, history: formatted, stats, loading: false } : p) as [PlayerData, PlayerData]);
     } catch {
       setPlayers(prev => prev.map((p, i) => i === index ? { ...p, loading: false, error: 'Network error' } : p) as [PlayerData, PlayerData]);
     }
@@ -108,39 +89,8 @@ export default function ComparePage() {
     const p1Raw = players[0].history.filter(h => h.timestamp >= cutoff);
     const p2Raw = players[1].history.filter(h => h.timestamp >= cutoff);
 
-    // Aggregate each player into time buckets to reduce noise
-    const BUCKET_MS: Record<TimeRange, number> = {
-      '24h': 2 * 60 * 60 * 1000,
-      '7d': 6 * 60 * 60 * 1000,
-      '30d': 24 * 60 * 60 * 1000,
-      'all': 72 * 60 * 60 * 1000,
-    };
-    const bucketSize = BUCKET_MS[timeRange];
-
-    function bucketize(data: HistoryPoint[]): HistoryPoint[] {
-      const result: HistoryPoint[] = [];
-      let bucketStart: number | null = null;
-      let bucketPoints: HistoryPoint[] = [];
-      for (const point of data) {
-        if (bucketStart === null) {
-          bucketStart = point.timestamp;
-          bucketPoints = [point];
-        } else if (point.timestamp - bucketStart < bucketSize) {
-          bucketPoints.push(point);
-        } else {
-          result.push(bucketPoints[bucketPoints.length - 1]);
-          bucketStart = point.timestamp;
-          bucketPoints = [point];
-        }
-      }
-      if (bucketPoints.length > 0) {
-        result.push(bucketPoints[bucketPoints.length - 1]);
-      }
-      return result;
-    }
-
-    const p1 = bucketize(p1Raw);
-    const p2 = bucketize(p2Raw);
+    const p1 = bucketizeHistory(p1Raw, timeRange);
+    const p2 = bucketizeHistory(p2Raw, timeRange);
 
     // Merge all unique timestamps from both bucketed players
     const allTimestamps = new Set([...p1.map(h => h.timestamp), ...p2.map(h => h.timestamp)]);
@@ -322,7 +272,7 @@ export default function ComparePage() {
                       fillOpacity={1}
                       fill={`${COLORS[idx]}15`}
                       isAnimationActive={false}
-                      connectNulls={false}
+                      connectNulls
                       dot={false}
                     />
                   ))}

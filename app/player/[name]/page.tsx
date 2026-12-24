@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import { getPlayerLiveStats } from '@/lib/blizzard';
 import { getPlayerHistory } from '@/lib/playerHistory';
-import { supabaseAdmin } from '@/lib/supabase';
 import { computeStats } from '@/lib/stats';
 import PlayerPageClient from './PlayerPageClient';
 
@@ -72,21 +71,7 @@ export default async function PlayerPage({ params }: Props) {
   const { name } = await params;
   const decodedName = decodeURIComponent(name);
 
-  const [liveResult, twitchResult] = await Promise.all([
-    getPlayerLiveStats(decodedName).catch(() => null),
-    (async () => {
-      try {
-        const { data: socials } = await supabaseAdmin
-          .from('player_socials')
-          .select('twitchusername')
-          .ilike('accountid', decodedName)
-          .single();
-        return socials?.twitchusername || null;
-      } catch {
-        return null;
-      }
-    })(),
-  ]);
+  const liveResult = await getPlayerLiveStats(decodedName).catch(() => null);
 
   const playerRegion = liveResult?.region;
   const historyResult = await getPlayerHistory(decodedName, playerRegion);
@@ -101,18 +86,9 @@ export default async function PlayerPage({ params }: Props) {
   const stats = computeStats(historyResult);
   const latestSnapshotRating = historyResult.length > 0 ? historyResult[historyResult.length - 1].rating : null;
 
-  let twitchData = null;
-  if (twitchResult) {
-    twitchData = {
-      username: twitchResult,
-      isLive: false,
-    };
-  }
-
   const initialData = {
     historyData,
     liveData: liveResult,
-    twitchData,
     stats,
     latestSnapshotRating,
     playerRegion,

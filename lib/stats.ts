@@ -1,6 +1,3 @@
-import { supabaseAdmin } from './supabase';
-import { unstable_cache } from 'next/cache';
-
 export interface HistoryPoint {
   mmr: number;
   date: string;
@@ -98,72 +95,3 @@ export function bucketizeHistory(
     return point.mmr !== prev.mmr;
   });
 }
-
-
-
-/**
- * Fetch movers and fallers in a single query to avoid redundant database work
- * Returns both top gainers and top losers in one pass
- */
-export const getMoversAndFallers = unstable_cache(
-  async (region: string = 'EU') => {
-    const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-
-    // Single query to fetch all rating data from last 24h
-    const { data, error } = await supabaseAdmin
-      .from('leaderboard_history')
-      .select('accountId, rating')
-      .eq('region', region)
-      .gte('created_at', yesterday)
-      .order('created_at', { ascending: true });
-
-    if (error) {
-      console.error('[Movers] Error fetching data for', region, ':', error.message);
-      return { movers: [], fallers: [] };
-    }
-
-    if (!data || data.length === 0) {
-      console.log('[Movers] No history data for', region, 'in last 24h');
-      return { movers: [], fallers: [] };
-    }
-
-    // Single pass to compute both first and last rating per player
-    const playerStats: Record<string, { firstRating: number; lastRating: number }> = {};
-
-    for (const row of data) {
-      const name = row.accountId;
-      if (!playerStats[name]) {
-        playerStats[name] = { firstRating: row.rating, lastRating: row.rating };
-      } else {
-        playerStats[name].lastRating = row.rating;
-      }
-    }
-
-    // Calculate deltas
-    const players = Object.keys(playerStats).map(accountid => {
-      const { firstRating, lastRating } = playerStats[accountid];
-      const diff = lastRating - firstRating;
-      return { accountid, diff, rating: lastRating };
-    });
-
-    // Log stats for debugging
-    const moverCount = players.filter(m => m.diff > 0).length;
-    const fallerCount = players.filter(m => m.diff < 0).length;
-    console.log(`[Movers] ${region}: ${playerStats.length} players, ${moverCount} movers, ${fallerCount} fallers`);
-
-    // Split into movers and fallers
-    const movers = players
-      .filter(m => m.diff > 0)
-      .sort((a, b) => b.diff - a.diff)
-      .slice(0, 5);
-
-    const fallers = players
-      .filter(m => m.diff < 0)
-      .sort((a, b) => a.diff - b.diff)
-      .slice(0, 5);
-
-    return { movers, fallers };
-  },
-  ['movers-fallers-combined-cache'],
-  { revalidate: 600, tags: ['movers', 'fallers'] } // 10 minutes
-);

@@ -8,32 +8,30 @@ export interface PlayerHistoryRow {
   region: string;
 }
 
-/**
- * Cached player history lookup. Keeps the player ISR page cheap when it
- * regenerates, since the Supabase query no longer runs on every render.
- */
-export const getPlayerHistory = unstable_cache(
+// Throws on error so that a failed query is never cached as "no history"
+const queryHistory = unstable_cache(
   async (accountId: string, region?: string | null): Promise<PlayerHistoryRow[]> => {
-    try {
-      let query = supabaseAdmin
-        .from('leaderboard_history')
-        .select('rating, created_at, rank, region')
-        .eq('accountId', accountId);
+    let query = supabaseAdmin
+      .from('leaderboard_history')
+      .select('rating, created_at, rank, region')
+      .eq('accountId', accountId);
 
-      if (region) {
-        query = query.eq('region', region);
-      }
+    if (region) query = query.eq('region', region);
 
-      query = query.order('created_at', { ascending: true }).limit(500);
-      const { data, error } = await query;
-
-      if (error) throw error;
-      return data || [];
-    } catch (err) {
-      console.error('[PlayerPage] History fetch error:', err);
-      return [];
-    }
+    // Newest 500 first, then flipped to chronological order for the chart
+    const { data, error } = await query.order('created_at', { ascending: false }).limit(500);
+    if (error) throw new Error(error.message);
+    return (data || []).reverse();
   },
   ['player-history'],
-  { revalidate: 300, tags: ['player-history'] }
+  { revalidate: 600, tags: ['player-history'] }
 );
+
+export async function getPlayerHistory(accountId: string, region?: string | null): Promise<PlayerHistoryRow[]> {
+  try {
+    return await queryHistory(accountId, region);
+  } catch (err) {
+    console.error('[PlayerHistory] Fetch error:', err);
+    return [];
+  }
+}

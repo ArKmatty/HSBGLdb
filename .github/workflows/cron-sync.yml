@@ -6,6 +6,10 @@ on:
     - cron: '0 */2 * * *'
   workflow_dispatch: # Allow manual trigger
 
+permissions:
+  contents: read
+  issues: write
+
 jobs:
   sync:
     runs-on: ubuntu-latest
@@ -27,7 +31,6 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          CN_SEASON_ID: ${{ secrets.CN_SEASON_ID }}
         run: node scripts/sync-leaderboard.mjs
 
       - name: Report failure to GitHub Issues
@@ -38,20 +41,15 @@ jobs:
           RUN_URL="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
           TITLE="Sync failed at $(date -u '+%Y-%m-%d %H:%M UTC')"
 
-          # Check for recent open issue to avoid spam
-          EXISTING=$(gh issue list \
-            --label "cron-failure" \
-            --state open \
-            --limit 1 \
-            --json title \
-            --jq '.[0].title // empty')
+          gh label create cron-failure --force --repo "$GITHUB_REPOSITORY"
+
+          # Comment on the open issue instead of opening one per failure
+          EXISTING=$(gh issue list --repo "$GITHUB_REPOSITORY" --label cron-failure --state open \
+            --limit 1 --json number --jq '.[0].number // empty')
 
           if [ -n "$EXISTING" ]; then
-            gh issue comment "$EXISTING" \
-              --body "Sync failed again.\n\nRun: $RUN_URL"
+            gh issue comment "$EXISTING" --repo "$GITHUB_REPOSITORY" --body "Sync failed again. Run: $RUN_URL"
           else
-            gh issue create \
-              --title "$TITLE" \
-              --body "Leaderboard sync failed.\n\nRun: $RUN_URL" \
-              --label "cron-failure"
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" \
+              --body "Leaderboard sync failed. Run: $RUN_URL" --label cron-failure
           fi

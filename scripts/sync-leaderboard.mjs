@@ -6,12 +6,10 @@
  * Required env vars:
  *   SUPABASE_URL (or NEXT_PUBLIC_SUPABASE_URL)
  *   SUPABASE_SERVICE_ROLE_KEY
- * Optional:
- *   CN_SEASON_ID (default 19)
- *   FORCE_CLEANUP=1 to run the 30-day cleanup regardless of hour
  */
 
 import { createClient } from '@supabase/supabase-js';
+import { cleanupOldRows } from './cleanup.mjs';
 
 const SUPABASE_URL = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -28,7 +26,8 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
 const REGIONS = ['EU', 'US', 'AP', 'CN'];
 const PAGES_TO_FETCH = 20; // 20 pages × 25 players = 500 players per region
 const CN_API_BASE = 'https://webapi.blizzard.cn/hs-rank-api-server/api';
-const CN_SEASON_ID = parseInt(process.env.CN_SEASON_ID || '19', 10);
+// Blizzard uses the same season number everywhere; learned from the EU response
+let seasonId;
 const MAX_RETRIES = 3;
 const RETRY_DELAY_MS = 500;
 const INSERT_BATCH_SIZE = 250;
@@ -79,7 +78,7 @@ async function insertWithRetry(rows, label) {
 async function fetchCnLeaderboard(page) {
   const apiPage = ((page - 1) * 25) + 1;
   const res = await fetchWithRetry(
-    `${CN_API_BASE}/game/ranks?mode_name=battlegrounds&season_id=${CN_SEASON_ID}&page=${apiPage}&page_size=25`,
+    `${CN_API_BASE}/game/ranks?mode_name=battlegrounds&season_id=${seasonId}&page=${apiPage}&page_size=25`,
     {},
     `CN Sync page ${apiPage}`
   );
@@ -99,7 +98,9 @@ async function fetchRegion(region) {
   const stats = { fetched: 0, errors: 0 };
   let regionPlayers = [];
 
-  if (region === 'CN') {
+  if (region === 'CN' && !seasonId) {
+    console.error('[CN Sync] Season unknown (EU fetch failed), skipping CN');
+  } else if (region === 'CN') {
     const results = await Promise.all(
       Array.from({ length: PAGES_TO_FETCH }, (_, i) => fetchCnLeaderboard(i + 1))
     );
@@ -120,33 +121,12 @@ async function fetchRegion(region) {
       });
     });
     const results = await Promise.all(pageRequests);
+    seasonId ??= results.find((data) => data.seasonId)?.seasonId;
     regionPlayers = results.flatMap((data) => data.leaderboard?.rows || []);
   }
 
   stats.fetched = regionPlayers.length;
   return { regionPlayers, stats };
-}
-
-async function cleanupOldRows() {
-  try {
-    const cutoff = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
-    const { count: oldRowCount } = await Promise.race([
-      supabase.from('leaderboard_history').select('id', { count: 'exact', head: true }).lt('created_at', cutoff),
-      new Promise((_, reject) => setTimeout(() => reject(new Error('Cleanup count timeout')), 10_000)),
-    ]);
-
-    if (oldRowCount && oldRowCount > 0) {
-      await Promise.race([
-        supabase.from('leaderboard_history').delete().lt('created_at', cutoff),
-        new Promise((_, reject) => setTimeout(() => reject(new Error('Cleanup delete timeout')), 30_000)),
-      ]);
-      console.log(`[SYNC] Cleanup: removed ${oldRowCount} rows older than 30 days`);
-    } else {
-      console.log('[SYNC] Cleanup: nothing to remove');
-    }
-  } catch (err) {
-    console.warn('[SYNC] Cleanup failed (non-critical):', err);
-  }
 }
 
 async function main() {
@@ -188,10 +168,7 @@ async function main() {
     process.exit(1);
   }
 
-  const hour = new Date().getUTCHours();
-  if (hour === 0 || process.env.FORCE_CLEANUP === '1') {
-    await cleanupOldRows();
-  }
+  await cleanupOldRows(supabase);
 
   console.log(`[SYNC] Done. Rows inserted: ${totalInserted}, Errors: ${totalErrors}`);
 }

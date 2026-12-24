@@ -77,7 +77,7 @@ export default function SiteNav() {
   }, [theme]);
 
   const handleSearch = useCallback(async (q: string) => {
-    if (q.length < 2) {
+    if (q.length < 3) {
       setSuggestions([]);
       setActiveSuggestionIndex(-1);
       return;

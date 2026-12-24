@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import { ChevronLeft, TrendingUp, Trophy, Activity, Swords, Globe, Award } from 'lucide-react';
 import Link from 'next/link';
+import { getTwitchStatusForPlayer } from '@/app/actions/twitch';
 import { bucketizeHistory } from '@/lib/stats';
 import { type TimeRange, TIME_RANGES, RANGE_MS } from '@/lib/chartUtils';
 import { homeHref } from '@/lib/home';
@@ -52,7 +53,6 @@ interface PlayerStats {
 interface InitialData {
   historyData: HistoryPoint[];
   liveData: LiveData | null;
-  twitchData: TwitchData | null;
   stats: PlayerStats;
   latestSnapshotRating: number | null;
   playerRegion: string | undefined;
@@ -64,11 +64,21 @@ interface PlayerPageClientProps {
 }
 
 export default function PlayerPageClient({ decodedName, initialData }: PlayerPageClientProps) {
-  const { historyData, liveData, twitchData, stats, latestSnapshotRating, playerRegion } = initialData;
+  const { historyData, liveData, stats, latestSnapshotRating, playerRegion } = initialData;
   const locale = useLocale();
   const t = useTranslations();
   const [timeRange, setTimeRange] = useState<TimeRange>('7d');
   const [currentTime] = useState(() => Date.now());
+  const [twitchData, setTwitchData] = useState<TwitchData | null>(null);
+
+  // Loaded in the browser so the cached page never shows a stale "live" badge
+  useEffect(() => {
+    let cancelled = false;
+    getTwitchStatusForPlayer(decodedName).then(status => {
+      if (!cancelled) setTwitchData(status);
+    });
+    return () => { cancelled = true; };
+  }, [decodedName]);
 
   const chartData = useMemo(() => {
     const cutoff = timeRange === 'all' ? 0 : currentTime - RANGE_MS[timeRange];

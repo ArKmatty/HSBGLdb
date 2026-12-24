@@ -1,78 +1,19 @@
 "use server";
 import { supabaseAdmin } from '@/lib/supabase';
 import { getPlayerLiveStats } from '@/lib/blizzard';
-import { headers } from 'next/headers';
+import { getPlayerHistory as readHistory } from '@/lib/playerHistory';
+import { createRateLimiter } from '@/lib/rateLimit';
 
 type SearchPlayer = { accountId: string; rating: number };
 type SearchPlayersResult =
   | { success: true; players: SearchPlayer[] }
   | { success: false; error: string };
 
-const SEARCH_MAX_REQUESTS = 30;
-const SEARCH_WINDOW_MS = 60 * 1000; // 1 minute
-const searchRateLimit = new Map<string, { count: number; resetAt: number }>();
+const allowSearch = createRateLimiter(30, 60_000);
 
-async function checkSearchRateLimit(): Promise<boolean> {
-  const headersList = await headers();
-  const ip = headersList.get('x-forwarded-for') || headersList.get('x-real-ip') || 'unknown';
-  const now = Date.now();
-  const entry = searchRateLimit.get(ip);
-
-  if (!entry || entry.resetAt <= now) {
-    searchRateLimit.set(ip, { count: 1, resetAt: now + SEARCH_WINDOW_MS });
-    return true;
-  }
-
-  if (entry.count >= SEARCH_MAX_REQUESTS) {
-    return false;
-  }
-
-  entry.count++;
-  return true;
-}
-
-/**
- * Retrieves player rating history from Supabase.
- * @param name - The player's account ID (battle tag)
- * @param region - Optional region filter (EU, US, AP, CN)
- * @param limit - Maximum number of records to return (default: 100)
- * @param timeRange - Optional time range to optimize limit ('24h', '7d', '30d', 'all')
- * @returns Object with success status and history array, or error message
- */
-export async function getPlayerHistory(name: string, region?: string, limit = 100, timeRange?: string) {
-  const start = Date.now();
-  
-  // Dynamic limit based on time range to avoid over-fetching
-  const limitsByRange: Record<string, number> = {
-    '24h': 30,   // ~1 record per hour
-    '7d': 100,   // ~14 records per day
-    '30d': 200,  // ~7 records per day
-    'all': 500,  // Full history
-  };
-  const actualLimit = timeRange ? (limitsByRange[timeRange] || limit) : limit;
-  
-  try {
-    let query = supabaseAdmin
-      .from('leaderboard_history')
-      .select('rating, created_at, rank, region')
-      .eq('accountId', name);
-
-    if (region) {
-      query = query.eq('region', region);
-    }
-
-    query = query.order('created_at', { ascending: true }).limit(actualLimit);
-
-    const { data: history, error: hError } = await query;
-
-    if (hError) throw hError;
-
-    console.log(`[Perf] History for ${name}${region ? ` (${region})` : ''} [${timeRange || 'default'}] fetched ${history?.length || 0} rows in ${Date.now() - start}ms`);
-    return { success: true, history: history || [] };
-  } catch (error) {
-    console.error("History Action Error:", error);
-    return { success: false, error: "Database error" };
-  }
+/** Player rating history, newest 500 snapshots in chronological order. */
+export async function getPlayerHistory(name: string, region?: string) {
+  return { success: true, history: await readHistory(name, region) };
 }
 
 /**
@@ -84,7 +25,7 @@ export async function getPlayerHistory(name: string, region?: string, limit = 10
 export async function searchPlayers(query: string): Promise<SearchPlayersResult> {
   if (!query || query.length < 3) return { success: true, players: [] };
   
-  const allowed = await checkSearchRateLimit();
+  const allowed = await allowSearch();
   if (!allowed) {
     return { success: false, error: "Too many search requests. Please wait a moment." };
   }

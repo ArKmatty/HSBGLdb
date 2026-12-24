@@ -1,5 +1,5 @@
 import { getLeaderboard, getMultiRegionLeaderboard } from '@/lib/blizzard';
-import { getMoversAndFallers } from '@/lib/stats';
+import { getMoversAndFallers } from '@/lib/snapshots';
 import { homeHref, MAX_PAGE } from '@/lib/home';
 import LeaderboardTable from './LeaderboardTable';
 import TopMoversWidget from './TopMoversWidget';

@@ -5,8 +5,11 @@ import { supabaseAdmin } from "@/lib/supabase";
 import { revalidatePath } from "next/cache";
 import { cookies, headers } from "next/headers";
 import crypto from "crypto";
+import { createRateLimiter } from "@/lib/rateLimit";
 
 const ADMIN_SECRET = process.env.ADMIN_SECRET;
+
+const allowSubmission = createRateLimiter(5, 10 * 60_000);
 
 const MAX_ATTEMPTS = 5;
 const LOCKOUT_MS = 15 * 60 * 1000; // 15 minutes
@@ -67,6 +70,10 @@ export async function submitSocialLink(data: SocialSubmission) {
     if (!validated.success) {
       const firstError = validated.error.issues[0]?.message || "Invalid input";
       return { success: false, error: firstError };
+    }
+
+    if (!await allowSubmission()) {
+      return { success: false, error: "Too many submissions. Please try again later." };
     }
 
     const sanitizedUsername = validated.data.username.replace(/[<>"'&]/g, "").trim();

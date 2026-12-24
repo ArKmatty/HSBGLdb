@@ -1,6 +1,7 @@
 import { supabaseAdmin } from './supabase';
 import { unstable_cache } from 'next/cache';
-import type { BlizzardLeaderboardRow, BlizzardLeaderboardData, BlizzardPlayerLive, LeaderboardHistoryRecord } from './types';
+import { getSyncSnapshot, type SnapshotRow } from './snapshots';
+import type { BlizzardLeaderboardRow, BlizzardLeaderboardData, BlizzardPlayerLive } from './types';
 
 const REVALIDATE_SECONDS = 600;
 const CACHE_LEADERBOARD_SECONDS = 600; // the sync runs every 2 hours, 10 minutes is fresh enough
@@ -146,94 +147,26 @@ async function fetchRegionLeaderboard(region: string, page: number): Promise<Bli
     // CN: Fetch from database (populated by cron sync) instead of live API
     // This is more reliable as CN API often fails from Vercel
     
-    // Get all CN players from the last 24 hours (latest snapshots)
-    const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-    const { data: dbPlayers, error: dbError } = await supabaseAdmin
-      .from('leaderboard_history')
-      .select('accountId, rating, rank, region, created_at')
-      .eq('region', region)
-      .gte('created_at', yesterday)
-      .order('created_at', { ascending: false });
-    
-    if (dbError) {
-      console.error(`[Blizzard CN] Database error:`, dbError.message);
+    let latest: SnapshotRow[];
+    let first: SnapshotRow[];
+    try {
+      [latest, first] = await Promise.all([getSyncSnapshot('CN', 'last'), getSyncSnapshot('CN', 'first')]);
+    } catch (error) {
+      console.error('[Blizzard CN] Database error:', error);
       return [];
     }
-    
-    // Deduplicate by accountId (keep latest entry per player)
-    const latestMap = new Map<string, BlizzardLeaderboardRow>();
-    for (const p of dbPlayers || []) {
-      if (!latestMap.has(p.accountId)) {
-        latestMap.set(p.accountId, {
-          rank: p.rank,
-          accountid: p.accountId,
-          rating: p.rating,
-        });
-      }
-    }
-    
-    // Sort by rating (descending) and assign proper ranks
-    const currentPlayers = Array.from(latestMap.values())
-      .sort((a, b) => b.rating - a.rating)
-      .map((player, idx) => ({
-        ...player,
-        rank: idx + 1,
-      }));
 
-    // Paginate - show 100 players per page (matching non-CN regions)
+    const before = new Map(first.map(r => [r.accountId.toLowerCase(), r.rating]));
     const pageSize = 100;
-    const startIdx = (page - 1) * pageSize;
-    const paginatedPlayers = currentPlayers.slice(startIdx, startIdx + pageSize);
-
-    console.log(`[Blizzard CN] Fetched ${currentPlayers.length} unique players, showing page ${page} (${paginatedPlayers.length} players)`);
-
-    if (paginatedPlayers.length === 0) return [];
-
-    const playerNames = paginatedPlayers.map(p => p.accountid);
-
-    // Retry snapshot query up to 3 times on failure
-    let snapshots: Pick<LeaderboardHistoryRecord, 'accountId' | 'rating' | 'created_at' | 'region'>[] = [];
-    let snapError: Error | null = null;
-    for (let attempt = 0; attempt < 3; attempt++) {
-      try {
-        const result = await supabaseAdmin
-          .from('leaderboard_history')
-          .select('accountId, rating, created_at, region')
-          .in('accountId', playerNames)
-          .eq('region', region)
-          .gte('created_at', yesterday)
-          .lt('created_at', new Date().toISOString())
-          .order('created_at', { ascending: true });
-        
-        snapshots = result.data || [];
-        snapError = result.error;
-        if (!snapError) break; // Success
-      } catch (e) {
-        console.warn(`[Blizzard CN] Snapshot query attempt ${attempt + 1} failed:`, e);
-        if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 300));
-      }
-    }
-
-    if (snapError) {
-      console.error(`[Blizzard CN] Snapshot query error after retries:`, snapError.message);
-    }
-    console.log(`[Blizzard CN] Found ${snapshots?.length || 0} historical snapshots for ${playerNames.length} players`);
-
-    // Get the OLDEST snapshot per player for trend calculation (within last 24h)
-    // This matches the behavior of non-CN regions for consistency
-    const oldestSnapshotMap = new Map<string, number>();
-    for (const s of snapshots || []) {
-      const key = s.accountId.toLowerCase();
-      if (!oldestSnapshotMap.has(key)) {
-        oldestSnapshotMap.set(key, s.rating);
-      }
-    }
-
-    return paginatedPlayers.map(player => {
-      const oldestRating = oldestSnapshotMap.get(player.accountid.toLowerCase());
-      const lastRating = oldestRating !== undefined ? oldestRating : player.rating;
-      return { ...player, lastRating };
-    });
+    return latest
+      .sort((a, b) => b.rating - a.rating)
+      .map((r, idx) => ({
+        rank: idx + 1,
+        accountid: r.accountId,
+        rating: r.rating,
+        lastRating: before.get(r.accountId.toLowerCase()) ?? r.rating,
+      }))
+      .slice((page - 1) * pageSize, page * pageSize);
   }
 
   const pageSize = 10;
@@ -267,23 +200,11 @@ async function fetchRegionLeaderboard(region: string, page: number): Promise<Bli
 
   if (currentPlayers.length === 0) return [];
 
-  const playerNames = currentPlayers.map(p => p.accountid);
-  const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-  const { data: snapshots } = await supabaseAdmin
-    .from('leaderboard_history')
-    .select('accountId, rating, created_at, region')
-    .in('accountId', playerNames)
-    .eq('region', region)
-    .gte('created_at', yesterday)
-    .order('created_at', { ascending: true });
-
-  const snapshotMap = new Map<string, number>();
-  for (const s of snapshots || []) {
-    const key = s.accountId.toLowerCase();
-    if (!snapshotMap.has(key)) {
-      snapshotMap.set(key, s.rating);
-    }
-  }
+  const first = await getSyncSnapshot(region, 'first').catch((error) => {
+    console.error(`[Blizzard] Trend data unavailable for ${region}:`, error);
+    return [];
+  });
+  const snapshotMap = new Map(first.map(r => [r.accountId.toLowerCase(), r.rating]));
 
   const playersWithTrend = currentPlayers.map(player => {
     const oldestRating = snapshotMap.get(player.accountid.toLowerCase());
