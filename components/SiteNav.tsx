@@ -1,15 +1,23 @@
 "use client";
 import Link from 'next/link';
 import Image from 'next/image';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { Search, TrendingUp, Sun, Moon, FileText, Menu, X } from 'lucide-react';
-import { useState, useCallback, useRef, useEffect } from 'react';
+import { useState, useCallback, useRef, useEffect, useSyncExternalStore } from 'react';
 import { searchPlayers } from '@/app/actions/player';
 import { EmptyState } from './EmptyState';
 import { useFocusTrap } from '@/lib/useFocusTrap';
 import { useDebouncedSearch } from '@/lib/useDebouncedSearch';
 
 const REGIONS = ['EU', 'US', 'AP', 'CN'] as const;
+
+// The theme lives on <html data-theme>, set before paint by the script in layout.tsx
+function subscribeTheme(onChange: () => void) {
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, { attributeFilter: ['data-theme'] });
+  return () => observer.disconnect();
+}
+const readTheme = () => (document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark');
 
 export default function SiteNav() {
   const pathname = usePathname();
@@ -23,7 +31,8 @@ export default function SiteNav() {
   const [query, setQuery] = useState('');
   const [suggestions, setSuggestions] = useState<Array<{ accountId: string; rating: number }>>([]);
   const [searching, setSearching] = useState(false);
-  const [theme, setTheme] = useState<'dark' | 'light'>('dark');
+  const theme = useSyncExternalStore(subscribeTheme, readTheme, () => 'dark');
+  const router = useRouter();
   const [activeSuggestionIndex, setActiveSuggestionIndex] = useState(-1);
   const inputRef = useRef<HTMLInputElement>(null);
   const trapRef = useFocusTrap(searchOpen);
@@ -53,11 +62,6 @@ export default function SiteNav() {
     return () => document.removeEventListener('keydown', handler);
   }, [searchOpen]);
 
-  useEffect(() => {
-    const saved = localStorage.getItem('theme') as 'dark' | 'light' | null;
-    if (saved) setTheme(saved);
-  }, []);
-
   // Close mobile menu on resize to desktop
   useEffect(() => {
     const handler = () => {
@@ -71,7 +75,6 @@ export default function SiteNav() {
 
   const toggleTheme = useCallback(() => {
     const next = theme === 'dark' ? 'light' : 'dark';
-    setTheme(next);
     document.documentElement.setAttribute('data-theme', next);
     localStorage.setItem('theme', next);
   }, [theme]);
@@ -488,7 +491,7 @@ export default function SiteNav() {
                     e.preventDefault();
                     const selectedIndex = activeSuggestionIndex >= 0 ? activeSuggestionIndex : 0;
                     if (suggestions.length > 0 && selectedIndex < suggestions.length) {
-                      window.location.href = `/player/${encodeURIComponent(suggestions[selectedIndex].accountId)}`;
+                      router.push(`/player/${encodeURIComponent(suggestions[selectedIndex].accountId)}`);
                     }
                   }
                 }}

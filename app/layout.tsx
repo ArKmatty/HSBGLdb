@@ -106,13 +106,13 @@ export default function RootLayout({
   ];
 
    return (
-     <html lang="en" className={`${inter.className} h-full antialiased`}>
+     <html lang="en" suppressHydrationWarning className={`${inter.className} h-full antialiased`}>
         <head>
           <link rel="icon" href="/logo.png" />
           <meta name="google-site-verification" content="UVgbouKh4yyEjxMXG3eCkmR_9K07WoUHPGDHVzWJpQs" />
           <script
             dangerouslySetInnerHTML={{
-              __html: "try{if((navigator.language||'').toLowerCase().startsWith('it'))document.documentElement.lang='it'}catch(e){}",
+              __html: "try{if(localStorage.getItem('theme')==='light')document.documentElement.setAttribute('data-theme','light')}catch(e){}try{if((navigator.language||'').toLowerCase().startsWith('it'))document.documentElement.lang='it'}catch(e){}",
             }}
           />
           <script
