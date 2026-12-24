@@ -492,6 +492,9 @@ export default function SiteNav() {
                     const selectedIndex = activeSuggestionIndex >= 0 ? activeSuggestionIndex : 0;
                     if (suggestions.length > 0 && selectedIndex < suggestions.length) {
                       router.push(`/player/${encodeURIComponent(suggestions[selectedIndex].accountId)}`);
+                      setSearchOpen(false);
+                      setQuery('');
+                      setSuggestions([]);
                     }
                   }
                 }}
