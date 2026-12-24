@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { XAxis, YAxis, Tooltip, ResponsiveContainer, AreaChart, Area } from 'recharts';
+import { pointsInRange } from '@/lib/stats';
 import { ChartSkeleton } from '@/components/Skeleton';
 import { type TimeRange, formatXAxisDate, formatTooltipDate, RANGE_MS } from '@/lib/chartUtils';
 
@@ -25,9 +26,7 @@ export default function MMRChart({ historyData, timeRange, locale, loadingHistor
 
   const chartData = useMemo(() => {
     const cutoff = timeRange === 'all' ? 0 : currentTime - RANGE_MS[timeRange];
-    const filtered = historyData.filter(h => h.timestamp >= cutoff);
-    
-    return filtered;
+    return pointsInRange(historyData, cutoff, currentTime);
   }, [historyData, timeRange, currentTime]);
 
   const xAxisTicks = useMemo(() => {

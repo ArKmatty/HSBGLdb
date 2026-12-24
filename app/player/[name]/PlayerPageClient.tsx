@@ -5,7 +5,7 @@ import dynamic from 'next/dynamic';
 import { ChevronLeft, TrendingUp, Trophy, Activity, Swords, Globe, Award } from 'lucide-react';
 import Link from 'next/link';
 import { getTwitchStatusForPlayer } from '@/app/actions/twitch';
-import { bucketizeHistory } from '@/lib/stats';
+import { bucketizeHistory, pointsInRange } from '@/lib/stats';
 import { type TimeRange, TIME_RANGES, RANGE_MS } from '@/lib/chartUtils';
 import { homeHref } from '@/lib/home';
 import { useLocale, useTranslations } from '@/lib/locale';
@@ -82,7 +82,7 @@ export default function PlayerPageClient({ decodedName, initialData }: PlayerPag
 
   const chartData = useMemo(() => {
     const cutoff = timeRange === 'all' ? 0 : currentTime - RANGE_MS[timeRange];
-    const filtered = historyData.filter(h => h.timestamp >= cutoff);
+    const filtered = pointsInRange(historyData, cutoff, currentTime);
     return bucketizeHistory(filtered, timeRange, liveData ?? undefined);
   }, [historyData, timeRange, liveData, currentTime]);
 

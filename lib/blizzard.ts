@@ -1,6 +1,6 @@
 import { supabaseAdmin } from './supabase';
 import { unstable_cache } from 'next/cache';
-import { getSyncSnapshot, type SnapshotRow } from './snapshots';
+import { getCurrentPlayers, type CurrentPlayer } from './snapshots';
 import type { BlizzardLeaderboardRow, BlizzardLeaderboardData, BlizzardPlayerLive } from './types';
 
 const REVALIDATE_SECONDS = 600;
@@ -147,25 +147,17 @@ async function fetchRegionLeaderboard(region: string, page: number): Promise<Bli
     // CN: Fetch from database (populated by cron sync) instead of live API
     // This is more reliable as CN API often fails from Vercel
     
-    let latest: SnapshotRow[];
-    let first: SnapshotRow[];
+    let current: CurrentPlayer[];
     try {
-      [latest, first] = await Promise.all([getSyncSnapshot('CN', 'last'), getSyncSnapshot('CN', 'first')]);
+      current = await getCurrentPlayers('CN');
     } catch (error) {
       console.error('[Blizzard CN] Database error:', error);
       return [];
     }
 
-    const before = new Map(first.map(r => [r.accountId.toLowerCase(), r.rating]));
     const pageSize = 100;
-    return latest
-      .sort((a, b) => b.rating - a.rating)
-      .map((r, idx) => ({
-        rank: idx + 1,
-        accountid: r.accountId,
-        rating: r.rating,
-        lastRating: before.get(r.accountId.toLowerCase()) ?? r.rating,
-      }))
+    return current
+      .map((r, idx) => ({ rank: idx + 1, accountid: r.accountId, rating: r.rating, lastRating: r.rating_24h }))
       .slice((page - 1) * pageSize, page * pageSize);
   }
 
@@ -200,11 +192,11 @@ async function fetchRegionLeaderboard(region: string, page: number): Promise<Bli
 
   if (currentPlayers.length === 0) return [];
 
-  const first = await getSyncSnapshot(region, 'first').catch((error) => {
+  const known = await getCurrentPlayers(region).catch((error) => {
     console.error(`[Blizzard] Trend data unavailable for ${region}:`, error);
     return [];
   });
-  const snapshotMap = new Map(first.map(r => [r.accountId.toLowerCase(), r.rating]));
+  const snapshotMap = new Map(known.map(r => [r.accountId.toLowerCase(), r.rating_24h]));
 
   const playersWithTrend = currentPlayers.map(player => {
     const oldestRating = snapshotMap.get(player.accountid.toLowerCase());
@@ -261,14 +253,12 @@ export const getPlayerLiveStats = unstable_cache(
         // CN: query database instead of live API per architecture convention
         if (region === 'CN') {
           try {
-            const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
             const { data: cnPlayers } = await supabaseAdmin
-              .from('leaderboard_history')
-              .select('accountId, rating, rank, region, created_at')
+              .from('players')
+              .select('accountId, rating, rank')
               .eq('region', 'CN')
+              .eq('in_top', true)
               .ilike('accountId', name)
-              .gte('created_at', yesterday)
-              .order('created_at', { ascending: false })
               .limit(1);
 
             if (cnPlayers && cnPlayers.length > 0) {

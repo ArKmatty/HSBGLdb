@@ -33,11 +33,24 @@ export function computeStats(history: Array<{ rating?: number; mmr?: number; cre
     const date = h.created_at ? new Date(h.created_at) : h.fullDate ? new Date(h.fullDate) : h.timestamp ? new Date(h.timestamp) : new Date(0);
     return date >= sevenDaysAgo;
   });
-  const gain7d = recordsLast7Days.length > 0
-    ? (history[history.length - 1].rating ?? history[history.length - 1].mmr ?? 0) - (recordsLast7Days[0].rating ?? recordsLast7Days[0].mmr ?? 0)
-    : 0;
+  // Baseline: the rating held when the window opened, else the first one inside it
+  const baseline = history[history.length - recordsLast7Days.length - 1] ?? recordsLast7Days[0];
+  const last = history[history.length - 1];
+  const gain7d = last ? (last.rating ?? last.mmr ?? 0) - (baseline.rating ?? baseline.mmr ?? 0) : 0;
 
   return { peak, games: gamesCount, gain7d };
+}
+
+/**
+ * Points to draw for a time range. History only has rating changes, so the
+ * rating held at the start is placed on the left edge and the last one on the right.
+ */
+export function pointsInRange(history: HistoryPoint[], cutoff: number, now: number): HistoryPoint[] {
+  if (!history.length) return [];
+  const inside = history.filter(h => h.timestamp >= cutoff);
+  const before = history[history.length - inside.length - 1];
+  const points = before ? [{ ...before, timestamp: cutoff }, ...inside] : inside;
+  return [...points, { ...points[points.length - 1], timestamp: now }];
 }
 
 /**

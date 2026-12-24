@@ -39,7 +39,7 @@ describe('computeStats', () => {
     ];
 
     const stats = computeStats(history);
-    expect(stats.gain7d).toBe(200); // 7800 - 7600
+    expect(stats.gain7d).toBe(300); // 7800 - 7500, the rating held when the window opened
   });
 
   it('should return 0 gain if no data in last 7 days', () => {

@@ -25,6 +25,7 @@ npx vitest path/to/test.test.ts  # Run a single test file
 - **Server Actions** (`app/actions/*.ts`) marked with `"use server"`.
 - **Client Components** (`components/*.tsx`) marked with `"use client"`.
 - **History writes**: only `scripts/sync-leaderboard.mjs` (GitHub Actions) writes `leaderboard_history`; the app reads it.
+- **Database**: schema in `supabase/migrations/001_schema.sql`. `players` = current state, `leaderboard_history` = rating changes only; both written by the `ingest_snapshot` SQL function.
 - **Data layer**: Supabase — `supabase` (anon key, client-safe, RLS-protected) + `supabaseAdmin` (service role, server-only, bypasses RLS) + Blizzard API (`lib/blizzard.ts`).
 - **Caching**: `unstable_cache` from `next/cache` with explicit revalidate times; `fetch` with `{ next: { revalidate: SECONDS } }` for external APIs.
 - **Path aliases**: `@/*` maps to project root (configured in `tsconfig.json`).

@@ -32,9 +32,9 @@ export default async function sitemap() {
   let playerUrls: Array<{ url: string; lastModified: Date; changeFrequency: string; priority: number }> = [];
   try {
     const { data: topPlayers } = await supabaseAdmin
-      .from('leaderboard_history')
-      .select('accountId, region, created_at')
-      .order('created_at', { ascending: false })
+      .from('players')
+      .select('accountId, updated_at')
+      .order('rating', { ascending: false })
       .limit(100);
 
     if (topPlayers?.length) {
@@ -48,7 +48,7 @@ export default async function sitemap() {
         })
         .map(p => ({
           url: `${cleanBaseUrl}/player/${encodeURIComponent(p.accountId)}`,
-          lastModified: new Date(p.created_at),
+          lastModified: new Date(p.updated_at),
           changeFrequency: 'daily' as const,
           priority: 0.7,
         }));

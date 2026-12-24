@@ -6,7 +6,7 @@ import { ChevronLeft, Trophy, Activity, Swords, AlertCircle, Loader2, GitCompare
 import Link from 'next/link';
 import { getPlayerHistory, getPlayerLive } from '@/app/actions/player';
 import { detectLocaleClient, translations } from '@/lib/i18n';
-import { computeStats, bucketizeHistory } from '@/lib/stats';
+import { computeStats, bucketizeHistory, pointsInRange } from '@/lib/stats';
 import { type TimeRange, TIME_RANGES, RANGE_MS } from '@/lib/chartUtils';
 import ScrollToTop from '@/components/ScrollToTop';
 import { ChartSkeleton } from '@/components/Skeleton';
@@ -86,8 +86,8 @@ export default function ComparePage() {
 
   const chartData = useMemo(() => {
     const cutoff = timeRange === 'all' ? 0 : now - RANGE_MS[timeRange];
-    const p1Raw = players[0].history.filter(h => h.timestamp >= cutoff);
-    const p2Raw = players[1].history.filter(h => h.timestamp >= cutoff);
+    const p1Raw = pointsInRange(players[0].history, cutoff, now);
+    const p2Raw = pointsInRange(players[1].history, cutoff, now);
 
     const p1 = bucketizeHistory(p1Raw, timeRange);
     const p2 = bucketizeHistory(p2Raw, timeRange);

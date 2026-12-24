@@ -31,35 +31,26 @@ export async function searchPlayers(query: string): Promise<SearchPlayersResult>
   }
 
   try {
-    // The trigram index on accountId makes the ILIKE filter efficient
-    // Fetch up to 100 rows to ensure we get 10 unique players (accounts for duplicates in history)
+    // The players table holds a few thousand rows, so a plain ILIKE is enough
     const { data, error } = await supabaseAdmin
-      .from('leaderboard_history')
-      .select('accountId, rating, created_at')
+      .from('players')
+      .select('accountId, rating')
       .ilike('accountId', `%${query}%`)
-      .order('created_at', { ascending: false })
-      .limit(100);
+      .order('rating', { ascending: false })
+      .limit(20);
 
     if (error) {
       console.error("[SearchPlayers] Supabase error:", error.message);
       return { success: false, error: "Search failed" };
     }
 
-    // Deduplicate client-side: keep only the most recent entry per player
-    const seen = new Map<string, { accountId: string; rating: number }>();
-
+    // The same name can exist in more than one region: keep the highest rating
+    const seen = new Map<string, SearchPlayer>();
     for (const d of data || []) {
       const key = d.accountId.toLowerCase();
-      if (!seen.has(key)) {
-        seen.set(key, { accountId: d.accountId, rating: d.rating });
-        if (seen.size >= 10) break;
-      }
+      if (!seen.has(key)) seen.set(key, { accountId: d.accountId, rating: d.rating });
     }
-
-    const results = Array.from(seen.values());
-
-    // Sort by MMR descending when there's no clear match
-    results.sort((a, b) => b.rating - a.rating);
+    const results = Array.from(seen.values()).slice(0, 10);
 
     return { success: true, players: results };
   } catch (e) {

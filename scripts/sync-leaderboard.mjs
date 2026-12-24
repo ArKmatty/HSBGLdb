@@ -30,9 +30,6 @@ const CN_API_BASE = 'https://webapi.blizzard.cn/hs-rank-api-server/api';
 let seasonId;
 const MAX_RETRIES = 3;
 const RETRY_DELAY_MS = 500;
-const INSERT_BATCH_SIZE = 250;
-const SUPABASE_TIMEOUT_MS = 15_000;
-const INSERT_MAX_RETRIES = 2;
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -52,27 +49,16 @@ async function fetchWithRetry(url, options, label, maxRetries = MAX_RETRIES) {
   return { ok: false, status: 0, json: async () => ({}) };
 }
 
-async function insertWithRetry(rows, label) {
-  let lastError = null;
-  for (let attempt = 0; attempt < INSERT_MAX_RETRIES; attempt++) {
-    try {
-      const result = await Promise.race([
-        supabase.from('leaderboard_history').insert(rows),
-        new Promise((_, reject) =>
-          setTimeout(() => reject(new Error('Supabase insert timeout')), SUPABASE_TIMEOUT_MS)
-        ),
-      ]);
-      if (!result.error) return { error: null };
-      lastError = result.error;
-    } catch (error) {
-      lastError = error;
-    }
-    const delay = RETRY_DELAY_MS * Math.pow(2, attempt);
-    console.warn(`[${label}] Insert retry ${attempt + 1}/${INSERT_MAX_RETRIES} after ${delay}ms`);
-    if (attempt < INSERT_MAX_RETRIES - 1) await sleep(delay);
+/** Store one region: the database keeps the current state and logs only rating changes. */
+async function saveRegion(region, rows, now) {
+  const { data, error } = await supabase
+    .rpc('ingest_snapshot', { p_region: region, p_rows: rows, p_now: now })
+    .abortSignal(AbortSignal.timeout(60_000));
+  if (error) {
+    console.error(`[${region}] Save failed:`, error.message);
+    return null;
   }
-  console.error(`[${label}] Insert failed:`, lastError);
-  return { error: lastError };
+  return data;
 }
 
 async function fetchCnLeaderboard(page) {
@@ -130,47 +116,31 @@ async function fetchRegion(region) {
 }
 
 async function main() {
-  const syncStats = {};
-  let totalInserted = 0;
-  let totalErrors = 0;
   const now = new Date().toISOString();
+  const failed = [];
 
   for (const region of REGIONS) {
     const { regionPlayers, stats } = await fetchRegion(region);
-    syncStats[region] = stats;
-
     const rows = regionPlayers
       .filter((p) => p && p.accountid)
-      .map((p) => ({
-        accountId: p.accountid,
-        rating: p.rating,
-        rank: p.rank,
-        region,
-        created_at: now,
-      }));
+      .map((p) => ({ accountId: p.accountid, rating: p.rating, rank: p.rank }));
 
-    for (let i = 0; i < rows.length; i += INSERT_BATCH_SIZE) {
-      const batch = rows.slice(i, i + INSERT_BATCH_SIZE);
-      const { error } = await insertWithRetry(batch, `${region} batch ${Math.floor(i / INSERT_BATCH_SIZE) + 1}`);
-      if (error) {
-        totalErrors += batch.length;
-      } else {
-        totalInserted += batch.length;
-      }
-    }
-    console.log(`[SYNC] ${region}: fetched ${stats.fetched}, page errors ${stats.errors}`);
+    // An empty answer would mark every player as dropped out, so skip it
+    const changes = rows.length ? await saveRegion(region, rows, now) : null;
+    if (changes === null) failed.push(region);
+    console.log(`[SYNC] ${region}: fetched ${stats.fetched}, page errors ${stats.errors}, changes ${changes ?? 'not saved'}`);
   }
 
-  console.log('[SYNC] Stats:', JSON.stringify(syncStats));
-
-  if (totalInserted === 0) {
-    console.error('[SYNC] No rows inserted at all');
+  if (failed.length === REGIONS.length) {
+    console.error('[SYNC] No region was saved');
     process.exit(1);
   }
 
   await cleanupOldRows(supabase);
 
-  console.log(`[SYNC] Done. Rows inserted: ${totalInserted}, Errors: ${totalErrors}`);
+  // Fail the run so the workflow opens an issue
+  if (failed.length) throw new Error(`Regions not saved: ${failed.join(', ')}`);
+  console.log('[SYNC] Done');
 }
 
 main().catch((err) => {

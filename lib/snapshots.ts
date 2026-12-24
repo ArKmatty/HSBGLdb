@@ -1,59 +1,39 @@
 import { unstable_cache } from 'next/cache';
 import { supabaseAdmin } from './supabase';
 
-export interface SnapshotRow {
+export interface CurrentPlayer {
   accountId: string;
   rating: number;
   rank: number;
+  rating_24h: number;
+  delta_24h: number;
 }
 
-/**
- * Rows of one sync run: the first or the last of the past 24 hours.
- * A sync writes all its rows with the same created_at, at most 500 per region,
- * so one run stays under Supabase's 1000-row response limit.
- */
-export async function getSyncSnapshot(region: string, which: 'first' | 'last'): Promise<SnapshotRow[]> {
-  const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-  const edge = await supabaseAdmin
-    .from('leaderboard_history')
-    .select('created_at')
-    .eq('region', region)
-    .gte('created_at', since)
-    .order('created_at', { ascending: which === 'first' })
-    .limit(1);
-  if (edge.error) throw new Error(edge.error.message);
-  if (!edge.data?.length) return [];
+const COLUMNS = 'accountId, rating, rank, rating_24h, delta_24h';
+const dayAgo = () => new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
 
-  const { data, error } = await supabaseAdmin
-    .from('leaderboard_history')
-    .select('accountId, rating, rank')
-    .eq('region', region)
-    .eq('created_at', edge.data[0].created_at);
+// Players of the last sync. A region stays under Supabase's 1000-row response limit (500 per sync).
+const inTop = (region: string) =>
+  supabaseAdmin.from('players').select(COLUMNS).eq('region', region).eq('in_top', true).gte('updated_at', dayAgo());
+
+export async function getCurrentPlayers(region: string): Promise<CurrentPlayer[]> {
+  const { data, error } = await inTop(region).order('rating', { ascending: false });
   if (error) throw new Error(error.message);
   return data || [];
 }
 
-/** Top 5 gainers and losers between the first and last sync of the past 24 hours. */
+/** Top 5 gainers and losers of the past 24 hours. */
 export const getMoversAndFallers = unstable_cache(
   async (region: string = 'EU') => {
-    try {
-      const [first, last] = await Promise.all([
-        getSyncSnapshot(region, 'first'),
-        getSyncSnapshot(region, 'last'),
-      ]);
-      const before = new Map(first.map(r => [r.accountId, r.rating]));
-      const players = last.flatMap(r => {
-        const start = before.get(r.accountId);
-        return start === undefined ? [] : [{ accountid: r.accountId, diff: r.rating - start, rating: r.rating }];
-      });
-      return {
-        movers: players.filter(p => p.diff > 0).sort((a, b) => b.diff - a.diff).slice(0, 5),
-        fallers: players.filter(p => p.diff < 0).sort((a, b) => a.diff - b.diff).slice(0, 5),
-      };
-    } catch (error) {
-      console.error('[Movers] Error for', region, error);
-      return { movers: [], fallers: [] };
+    const [up, down] = await Promise.all([
+      inTop(region).gt('delta_24h', 0).order('delta_24h', { ascending: false }).limit(5),
+      inTop(region).lt('delta_24h', 0).order('delta_24h', { ascending: true }).limit(5),
+    ]);
+    if (up.error || down.error) {
+      console.error('[Movers] Error for', region, up.error?.message || down.error?.message);
     }
+    const toPlayer = (p: CurrentPlayer) => ({ accountid: p.accountId, diff: p.delta_24h, rating: p.rating });
+    return { movers: (up.data || []).map(toPlayer), fallers: (down.data || []).map(toPlayer) };
   },
   ['movers-fallers-combined-cache'],
   { revalidate: 600, tags: ['movers', 'fallers'] }

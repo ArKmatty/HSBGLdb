@@ -10,8 +10,10 @@ vi.mock('../supabase', () => {
       select: () => q,
       eq: (k: string, v: unknown) => { out = out.filter(r => r[k] === v); return q; },
       gte: (k: string, v: string) => { out = out.filter(r => String(r[k]) >= v); return q; },
+      gt: (k: string, v: number) => { out = out.filter(r => Number(r[k]) > v); return q; },
+      lt: (k: string, v: number) => { out = out.filter(r => Number(r[k]) < v); return q; },
       order: (k: string, o: { ascending: boolean }) => {
-        out.sort((a, b) => String(a[k]).localeCompare(String(b[k])) * (o.ascending ? 1 : -1));
+        out.sort((a, b) => String(a[k]).localeCompare(String(b[k]), 'en', { numeric: true }) * (o.ascending ? 1 : -1));
         return q;
       },
       limit: (n: number) => { out = out.slice(0, n); return q; },
@@ -26,6 +28,7 @@ vi.mock('next/cache', () => ({ unstable_cache: (fn: unknown) => fn }));
 import { getPlayerHistory } from '../playerHistory';
 import { getMoversAndFallers } from '../snapshots';
 import { parseRegionSlug } from '../home';
+import { computeStats, pointsInRange } from '../stats';
 
 const hoursAgo = (h: number) => new Date(Date.now() - h * 3600_000).toISOString();
 const row = (accountId: string, rating: number, created_at: string) =>
@@ -42,17 +45,29 @@ describe('player history', () => {
 });
 
 describe('movers and fallers', () => {
-  it('compares only the first and last sync of the last 24h', async () => {
-    const [old, first, mid, last] = [hoursAgo(30), hoursAgo(20), hoursAgo(10), hoursAgo(1)];
+  it('lists only players of a recent sync, biggest change first', async () => {
+    const player = (accountId: string, delta_24h: number, extra = {}) =>
+      ({ accountId, rating: 8000, delta_24h, region: 'EU', in_top: true, updated_at: hoursAgo(1), ...extra });
     db.rows = [
-      row('up', 1, old),
-      row('up', 8000, first), row('down', 9000, first), row('gone', 7000, first),
-      row('up', 100, mid),
-      row('up', 8200, last), row('down', 8900, last), row('new', 9999, last),
+      player('small', 50), player('big', 200), player('down', -100), player('flat', 0),
+      player('dropped', 900, { in_top: false }), player('stale', 900, { updated_at: hoursAgo(30) }),
     ];
     const { movers, fallers } = await getMoversAndFallers('EU');
-    expect(movers).toEqual([{ accountid: 'up', diff: 200, rating: 8200 }]);
-    expect(fallers).toEqual([{ accountid: 'down', diff: -100, rating: 8900 }]);
+    expect(movers.map(m => m.accountid)).toEqual(['big', 'small']);
+    expect(fallers).toEqual([{ accountid: 'down', diff: -100, rating: 8000 }]);
+  });
+});
+
+describe('change-only history', () => {
+  it('keeps the rating held before the range and draws it up to now', () => {
+    const point = (mmr: number, timestamp: number) => ({ mmr, timestamp, date: '' });
+    expect(pointsInRange([point(10, 1), point(20, 50)], 30, 100).map(p => [p.mmr, p.timestamp]))
+      .toEqual([[10, 30], [20, 50], [20, 100]]);
+    expect(pointsInRange([point(10, 1)], 30, 100).map(p => p.mmr)).toEqual([10, 10]);
+    expect(computeStats([
+      { rating: 100, created_at: hoursAgo(24 * 20) },
+      { rating: 160, created_at: hoursAgo(1) },
+    ]).gain7d).toBe(60);
   });
 });
 
