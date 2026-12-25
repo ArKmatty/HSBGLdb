@@ -153,7 +153,7 @@ export async function GET(
                     fontVariantNumeric: 'tabular-nums',
                   }}
                 >
-                  #{rank}
+                  {`#${rank}`}
                 </div>
                 <div
                   style={{
