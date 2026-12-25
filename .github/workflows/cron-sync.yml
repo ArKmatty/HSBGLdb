@@ -2,17 +2,22 @@ name: Data Sync
 
 on:
   schedule:
-    # Every 2 hours (reduced frequency to stay within Supabase free tier Disk IO budget)
-    - cron: '0 */2 * * *'
+    # Every 2 hours (Supabase free tier Disk IO budget); off minute 0, when GitHub delays schedules most
+    - cron: '23 */2 * * *'
   workflow_dispatch: # Allow manual trigger
 
 permissions:
   contents: read
   issues: write
 
+# Two syncs at once would write the same snapshot twice
+concurrency:
+  group: data-sync
+
 jobs:
   sync:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
