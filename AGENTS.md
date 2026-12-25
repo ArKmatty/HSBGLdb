@@ -24,7 +24,7 @@ npx vitest path/to/test.test.ts  # Run a single test file
 - **App Router** (`app/`) with Server Components by default.
 - **Server Actions** (`app/actions/*.ts`) marked with `"use server"`.
 - **Client Components** (`components/*.tsx`) marked with `"use client"`.
-- **Data writes**: GitHub Actions runs `scripts/sync-leaderboard.mjs` (writes `leaderboard_history` and `players`) and `scripts/sync-patch-notes.mjs` (writes `patch_notes`); the app only reads them.
+- **Data writes**: GitHub Actions runs `scripts/sync-leaderboard.mjs` (writes `leaderboard_history` and `players`) and `scripts/sync-patch-notes.mjs` (writes `patch_notes`); the app only reads them. A second weekly workflow runs `scripts/discover-socials.mjs`, which queues Twitch candidates in `social_submissions` as `pending` (`source` = `auto:*`; the form leaves `form`); its logs are public, so counts only.
 - **Leaderboard**: top 500 per region, 100 per page. Live Blizzard data with the database as fallback; CN is database only.
 - **Database**: schema in `supabase/migrations/` (applied by hand, in order). `players` = current state, `leaderboard_history` = rating changes only; both written by the `ingest_snapshot` SQL function.
 - **Player data**: rank and rating come from the database (`getPlayerLiveStats`), Blizzard only when the player is missing. Table and Top Movers come from the same rows (`getLeaderboardPage`).

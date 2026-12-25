@@ -11,6 +11,7 @@ interface Submission {
   platform: string;
   username: string;
   url: string;
+  source: "form" | "auto:category" | "auto:vod" | "auto:clip";
   created_at: string;
 }
 
@@ -277,6 +278,17 @@ export default function AdminPage() {
                 <div style={{ minWidth: 0 }}>
                   <div style={{ fontSize: 14, fontWeight: 700, color: "var(--text-primary)", marginBottom: 4 }}>
                     {s.player_name}
+                    <span style={{
+                      marginLeft: 8,
+                      padding: "2px 6px",
+                      borderRadius: 6,
+                      border: "1px solid var(--border-mid)",
+                      fontSize: 11,
+                      fontWeight: 500,
+                      color: s.source === "form" ? "var(--text-muted)" : "var(--accent)",
+                    }}>
+                      {s.source}
+                    </span>
                   </div>
                   <div style={{ fontSize: 12, color: "var(--text-secondary)" }}>
                     {s.platform}: <span style={{ fontWeight: 600 }}>{s.username}</span>
