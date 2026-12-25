@@ -1,3 +1,4 @@
+import { bucketizeHistory } from '../stats';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 const { stored, db } = vi.hoisted(() => ({ stored: vi.fn(), db: { pattern: '', result: {} as object } }));
@@ -104,5 +105,12 @@ describe('movers, timestamps and player lookup', () => {
     db.result = { data: [], error: null };
     expect(await getPlayerLiveStats('P3')).toMatchObject({ accountid: 'p3', rank: 3, region: 'EU' });
     expect(await getPlayerLiveStats('nobody')).toBeNull();
+  });
+});
+
+describe('bucketizeHistory with a short history', () => {
+  it('keeps two points when everything falls in one bucket', () => {
+    const points = [0, 1000, 2000].map(timestamp => ({ mmr: 20035, date: '', timestamp }));
+    expect(bucketizeHistory(points, '7d').map(p => p.timestamp)).toEqual([0, 2000]);
   });
 });

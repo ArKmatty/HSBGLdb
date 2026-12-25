@@ -100,6 +100,9 @@ export function bucketizeHistory(
     });
   }
 
+  // A short history fits in one bucket: keep its start so a flat line can be drawn
+  if (aggregated.length === 1 && data.length > 1) aggregated.unshift(data[0]);
+
   // Filter out consecutive duplicate MMR values (but keep at least 2 points for graph)
   return aggregated.filter((point, i) => {
     if (i === 0) return true;

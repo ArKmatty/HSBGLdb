@@ -111,8 +111,8 @@ export const translations = {
     historicalPeak: 'Historical Peak',
     trend7d: '7 Day Trend',
     matchesAnalyzed: 'Matches Analyzed',
-    incompleteData: 'Incomplete Data Stream',
-    incompleteDataDesc: 'We are configuring the database bridge. The chart will appear as soon as we have enough samples.',
+    incompleteData: 'Not enough data yet',
+    incompleteDataDesc: 'The history fills up with every sync.',
     watchlist: 'Watchlist',
   },
   it: {
@@ -219,8 +219,8 @@ export const translations = {
     historicalPeak: 'Picco Storico',
     trend7d: 'Trend 7 Giorni',
     matchesAnalyzed: 'Match Analizzati',
-    incompleteData: 'Flusso Dati Incompleto',
-    incompleteDataDesc: 'Stiamo configurando il bridge con il database. Il grafico apparirà non appena avremo abbastanza campioni.',
+    incompleteData: 'Ancora pochi dati',
+    incompleteDataDesc: 'Lo storico si riempie a ogni sincronizzazione.',
     watchlist: 'Watchlist',
   },
 };
