@@ -10,7 +10,7 @@ export function getSiteBaseUrl(): string {
   return (process.env.NEXT_PUBLIC_SITE_URL || 'https://hsbg-ldb.vercel.app').replace(/\/+$/, '');
 }
 
-const REGION_NAMES: Record<string, string> = {
+export const REGION_NAMES: Record<string, string> = {
   EU: 'Europe',
   US: 'Americas',
   AP: 'Asia-Pacific',
@@ -83,24 +83,30 @@ export function buildHomeMetadata({
   baseUrl: string;
 }): Metadata {
   const { isMultiRegion, regions, slug } = parsed;
-  const pageLabel = page > 1 ? ` — Page ${page}` : '';
-
-  const regionLabel = isMultiRegion
-    ? 'All Regions'
-    : regions.map(r => REGION_NAMES[r] || r).join(' + ');
-
-  const title = `Hearthstone Battlegrounds Leaderboard${isMultiRegion ? '' : ` — ${regionLabel}`}${pageLabel}`;
-  const description = isMultiRegion
-    ? `Live MMR rankings for top Hearthstone Battlegrounds players across all regions. Track ratings, trends, and Twitch streams for EU, US, AP, and CN players.`
-    : `Live MMR rankings for top Hearthstone Battlegrounds players in ${regionLabel}. Track ratings, trends, and Twitch streams for the best BG players.`;
-
   const href = homeHref(slug, page);
   const canonical = href === '/' ? baseUrl : `${baseUrl}${href}`;
 
+  const region = isMultiRegion ? '' : regions[0];
+  const regionLabel = isMultiRegion ? 'All Regions' : `${REGION_NAMES[region]} (${region})`;
+  const pageLabel = page > 1 ? ` — Page ${page}` : '';
+
+  // "/" answers the generic search; it shows EU but names every region
+  const title = href === '/'
+    ? 'Hearthstone Battlegrounds Leaderboard — Live MMR Rankings'
+    : `Hearthstone Battlegrounds Leaderboard — ${regionLabel}${pageLabel}`;
+  const description = href === '/'
+    ? 'Hearthstone Battlegrounds leaderboard: the top 500 players of EU, US, AP and China with live MMR, 24h changes, rating history and player stats.'
+    : isMultiRegion
+      ? `The top Hearthstone Battlegrounds players of EU, US, AP and China in one ranking, with live MMR, 24h changes and player stats.${pageLabel}`
+      : `Top 500 Hearthstone Battlegrounds players in ${regionLabel}: live MMR, 24h changes, rating history and player stats.${pageLabel}`;
+
+  const images = [{ url: `${baseUrl}/api/og`, width: 1200, height: 630 }];
+
   return {
-    title,
+    title: { absolute: title },
     description,
     openGraph: {
+      images,
       title,
       description,
       url: canonical,
@@ -112,6 +118,7 @@ export function buildHomeMetadata({
       card: 'summary_large_image',
       title,
       description,
+      images: images.map(i => i.url),
     },
     alternates: {
       canonical,
