@@ -1,5 +1,21 @@
 import type { NextConfig } from "next";
 
+// Old leaderboard URLs (/?region=US&page=2) that search engines still list. Redirects run at the CDN,
+// no function. EU page 1 is "/" itself: redirecting it would loop, its canonical covers it.
+function legacyRedirects() {
+  const page = { type: 'query' as const, key: 'page', value: '(?<page>[2-9]|1[0-9]|20)' };
+  const region = (value: string) => ({ type: 'query' as const, key: 'region', value });
+  const rules = [['us', 'US|us'], ['ap', 'AP|ap'], ['cn', 'CN|cn'], ['all', 'all|ALL|.*,.*']];
+  return [
+    ...rules.flatMap(([slug, value]) => [
+      { source: '/', has: [region(value), page], destination: `/region/${slug}/page/:page`, permanent: true },
+      { source: '/', has: [region(value)], destination: `/region/${slug}`, permanent: true },
+    ]),
+    { source: '/', has: [region('EU|eu'), page], destination: '/region/eu/page/:page', permanent: true },
+    { source: '/', has: [page], missing: [{ type: 'query' as const, key: 'region' }], destination: '/region/eu/page/:page', permanent: true },
+  ];
+}
+
 const nextConfig: NextConfig = {
   images: {
     remotePatterns: [
@@ -43,6 +59,7 @@ const nextConfig: NextConfig = {
       // EU page 1 lives at the root URL; keep the /region/eu aliases canonical
       { source: '/region/eu', destination: '/', permanent: true },
       { source: '/region/eu/page/1', destination: '/', permanent: true },
+      ...legacyRedirects(),
     ];
   },
   async headers() {
