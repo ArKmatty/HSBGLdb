@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { ExternalLink } from 'lucide-react';
 import { notFound } from 'next/navigation';
 import PatchBlocks from '@/components/PatchBlocks';
+import JsonLd, { breadcrumbs } from '@/components/JsonLd';
 import T, { ShortDate } from '@/components/Translated';
 
 interface PatchNotePageProps {
@@ -22,10 +23,16 @@ export async function generateMetadata({ params }: PatchNotePageProps): Promise<
     return { title: 'Patch Note Not Found' };
   }
 
+  const url = `${getSiteBaseUrl()}/patch-notes/${slug}`;
+  const description = patch.summary || `Battlegrounds patch notes for ${patch.title}`;
+  const images = [patch.image_url ?? `${getSiteBaseUrl()}/api/og?title=${encodeURIComponent(patch.title)}`];
+
   return {
-    title: `${patch.title} | Battlegrounds Patch Notes`,
-    alternates: { canonical: `${getSiteBaseUrl()}/patch-notes/${slug}` },
-    description: patch.summary || `Battlegrounds patch notes for ${patch.title}`,
+    title: patch.title,
+    description,
+    alternates: { canonical: url },
+    openGraph: { title: patch.title, description, url, type: 'article', publishedTime: patch.published_at, siteName: 'Hearthstone Battlegrounds Leaderboard', images },
+    twitter: { card: 'summary_large_image', title: patch.title, description, images },
   };
 }
 
@@ -39,8 +46,26 @@ export default async function PatchNotePage({ params }: PatchNotePageProps) {
   const patch = await getPatchNote(slug);
   if (!patch) notFound();
 
+  const baseUrl = getSiteBaseUrl();
+  const url = `${baseUrl}/patch-notes/${slug}`;
+
   return (
     <div className="page article">
+      <JsonLd data={{
+        '@context': 'https://schema.org',
+        '@type': 'Article',
+        headline: patch.title,
+        datePublished: patch.published_at,
+        mainEntityOfPage: url,
+        author: { '@type': 'Organization', name: 'Blizzard Entertainment' },
+        isBasedOn: patch.url,
+        ...(patch.image_url && { image: [patch.image_url] }),
+      }} />
+      <JsonLd data={breadcrumbs([
+        { name: 'Leaderboard', url: baseUrl },
+        { name: 'Patch notes', url: `${baseUrl}/patch-notes` },
+        { name: patch.title, url },
+      ])} />
       <div className="article-bar">
         <Link href="/patch-notes" className="link-muted">
           ← <T k="backToPatches" />

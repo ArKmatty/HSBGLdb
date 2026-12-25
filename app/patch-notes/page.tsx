@@ -19,11 +19,13 @@ export async function generateMetadata(): Promise<Metadata> {
       url: `${baseUrl}/patch-notes`,
       type: 'article',
       siteName: 'Hearthstone Battlegrounds Leaderboard',
+      images: [{ url: `${baseUrl}/api/og?title=Patch%20Notes`, width: 1200, height: 630 }],
     },
     twitter: {
       card: 'summary_large_image',
       title: 'Battlegrounds Patch Notes',
       description: 'Latest Hearthstone Battlegrounds patch notes and balance changes',
+      images: [`${baseUrl}/api/og?title=Patch%20Notes`],
     },
   };
 }
