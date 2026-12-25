@@ -70,14 +70,6 @@ export default function RootLayout({
       name: 'Hearthstone Battlegrounds Leaderboard',
       alternateName: ['HS BG Leaderboard', 'Hearthstone BG Leaderboard'],
       url: baseUrl,
-      potentialAction: {
-        '@type': 'SearchAction',
-        target: {
-          '@type': 'EntryPoint',
-          urlTemplate: `${baseUrl}/player/{search_term_string}`,
-        },
-        'query-input': 'required name=search_term_string',
-      },
     },
     {
       '@context': 'https://schema.org',
@@ -102,7 +94,6 @@ export default function RootLayout({
    return (
      <html lang="en" suppressHydrationWarning className={`${inter.className} h-full antialiased`}>
         <head>
-          <link rel="icon" href="/logo.png" />
           <meta name="google-site-verification" content="UVgbouKh4yyEjxMXG3eCkmR_9K07WoUHPGDHVzWJpQs" />
           <script
             dangerouslySetInnerHTML={{
