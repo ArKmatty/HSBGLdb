@@ -51,18 +51,8 @@ export default function SocialLinksForm({ playerName }: { playerName: string }) 
   return (
     <>
       <button
-        className="btn-ghost"
+        className="btn-ghost action-btn"
         onClick={() => setOpen(true)}
-        style={{
-          display: "inline-flex",
-          alignItems: "center",
-          gap: 6,
-          padding: "6px 12px",
-          borderRadius: 6,
-          fontSize: 12,
-          fontWeight: 500,
-          cursor: "pointer",
-        }}
       >
         <Plus size={14} />
         {t.addSocial}
@@ -99,7 +89,7 @@ export default function SocialLinksForm({ playerName }: { playerName: string }) 
             }}
           >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
-              <h3 id="social-modal-title" style={{ margin: 0, fontSize: 16, fontWeight: 700, color: "var(--text-primary)" }}>
+              <h3 id="social-modal-title" style={{ margin: 0, fontSize: 16, fontWeight: 600, color: "var(--text-primary)" }}>
                 {t.addSocialTitle}
               </h3>
               <button
@@ -156,7 +146,7 @@ export default function SocialLinksForm({ playerName }: { playerName: string }) 
             ) : (
               <form onSubmit={handleSubmit}>
                 <div style={{ marginBottom: 16 }}>
-                  <label htmlFor="platform-select" style={{ display: "block", fontSize: 11, fontWeight: 600, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 6 }}>
+                  <label htmlFor="platform-select" style={{ display: "block", fontSize: 11, fontWeight: 600, color: "var(--text-muted)", marginBottom: 6 }}>
                     {t.platform}
                   </label>
                   <div role="radiogroup" aria-label={t.platform} style={{ display: "flex", gap: 6 }}>
@@ -188,7 +178,7 @@ export default function SocialLinksForm({ playerName }: { playerName: string }) 
                 </div>
 
                 <div style={{ marginBottom: 20 }}>
-                  <label htmlFor="username-input" style={{ display: "block", fontSize: 11, fontWeight: 600, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 6 }}>
+                  <label htmlFor="username-input" style={{ display: "block", fontSize: 11, fontWeight: 600, color: "var(--text-muted)", marginBottom: 6 }}>
                     {t.username}
                   </label>
                   <div style={{

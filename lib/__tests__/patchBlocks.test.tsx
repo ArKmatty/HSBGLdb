@@ -9,4 +9,12 @@ describe('PatchBlocks', () => {
     ]} />);
     expect(html).toBe('<div class="patch-content"><h4>Deep</h4><ul><li data-depth="1">a</li><li data-depth="3">&lt;insert&gt;</li></ul><p>end</p></div>');
   });
+
+  it('boxes a dev comment until the next card and labels old/new values', () => {
+    const html = renderToStaticMarkup(<PatchBlocks blocks={[
+      { t: 'p', x: 'Dev Comment: why' }, { t: 'p', x: 'more' }, { t: 'p', x: 'Card' }, { t: 'li', x: 'New: 3/3.' },
+    ]} />);
+    expect(html).toContain('<p>why</p><p>more</p></aside><p class="patch-subject">Card</p>');
+    expect(html).toContain('<li data-depth="1" class="is-new"><b>New:</b> 3/3.</li>');
+  });
 });

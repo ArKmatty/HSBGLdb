@@ -53,18 +53,8 @@ export default function PlayerCompare({ currentName }: { currentName: string }) 
   if (!open) {
     return (
       <button
-        className="btn-ghost"
+        className="btn-ghost action-btn"
         onClick={() => setOpen(true)}
-        style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: 6,
-          padding: '6px 12px',
-          borderRadius: 6,
-          fontSize: 12,
-          fontWeight: 500,
-          cursor: 'pointer',
-        }}
       >
         <GitCompare size={14} />
         {t.compare}
@@ -103,7 +93,7 @@ export default function PlayerCompare({ currentName }: { currentName: string }) 
         }}
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-          <h3 id="compare-modal-title" style={{ margin: 0, fontSize: 16, fontWeight: 700, color: 'var(--text-primary)' }}>
+          <h3 id="compare-modal-title" style={{ margin: 0, fontSize: 16, fontWeight: 600, color: 'var(--text-primary)' }}>
             {t.comparePlayers}
           </h3>
           <button

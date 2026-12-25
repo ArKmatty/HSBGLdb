@@ -34,44 +34,16 @@ export default async function PatchNotesPage() {
   const patchNotes = await getPatchNotes();
 
   return (
-    <div style={{ minHeight: '100dvh', background: 'var(--bg-base)' }}>
-      <div style={{
-        position: 'relative',
-        borderBottom: '1px solid var(--border-dim)',
-        background: 'var(--bg-surface)',
-        overflow: 'hidden',
-      }}>
-        <div style={{
-          position: 'absolute',
-          top: 0,
-          left: 0,
-          right: 0,
-          height: 1,
-          background: 'linear-gradient(90deg, transparent, var(--accent), transparent)',
-        }} />
-
-        <div style={{ maxWidth: 880, margin: '0 auto', padding: '24px 20px 0' }}>
-          <div style={{ marginBottom: 20 }}>
-            <h1 style={{
-              fontSize: 'clamp(22px, 4vw, 32px)',
-              fontWeight: 800,
-              letterSpacing: '-0.03em',
-              color: 'var(--text-primary)',
-              margin: '0 0 4px',
-              lineHeight: 1.2,
-            }}>
-              <T k="patchTitle" />
-            </h1>
-            <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: 0, fontWeight: 400 }}>
-              <T k="patchSub" />
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <div style={{ maxWidth: 880, margin: '0 auto', padding: '24px 20px 64px' }}>
-        <PatchNotesList patchNotes={patchNotes} />
-      </div>
+    <div className="page">
+      <header style={{ marginBottom: 24 }}>
+        <h1 style={{ fontSize: 'clamp(24px, 4vw, 32px)', fontWeight: 600, letterSpacing: '-0.03em', margin: '0 0 4px', lineHeight: 1.2 }}>
+          <T k="patchTitle" />
+        </h1>
+        <p style={{ fontSize: 14, color: 'var(--text-muted)', margin: 0 }}>
+          <T k="patchSub" />
+        </p>
+      </header>
+      <PatchNotesList patchNotes={patchNotes} />
     </div>
   );
 }

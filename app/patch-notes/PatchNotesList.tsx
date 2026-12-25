@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { ScrollText } from 'lucide-react';
 import { useTranslations } from '@/lib/locale';
+import { ShortDate } from '@/components/Translated';
 import type { PatchNoteSummary } from '@/lib/patchNotes';
 
 interface PatchNotesListProps {
@@ -35,99 +36,16 @@ export default function PatchNotesList({ patchNotes }: PatchNotesListProps) {
   }
 
   return (
-    <div style={{
-      display: 'grid',
-      gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
-      gap: 20,
-    }}>
+    <div className="patch-grid">
       {patchNotes.map((patch, idx) => (
-        <Link
-          key={patch.id}
-          href={`/patch-notes/${patch.id}`}
-          className="animate-fade-in patch-card"
-          style={{
-            display: 'block',
-            background: 'var(--bg-surface)',
-            borderRadius: 12,
-            overflow: 'hidden',
-            textDecoration: 'none',
-            animationDelay: `${idx * 0.05}s`,
-          }}
-        >
-          <div style={{
-            position: 'relative',
-            height: 140,
-            background: patch.image_url 
-              ? `url(${patch.image_url}) center/cover no-repeat` 
-              : 'linear-gradient(135deg, var(--bg-elevated) 0%, var(--bg-surface) 100%)',
-            overflow: 'hidden',
-          }}>
-            {!patch.image_url && (
-              <div style={{
-                position: 'absolute',
-                inset: 0,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontSize: 48,
-                fontWeight: 800,
-                color: 'var(--accent)',
-                opacity: 0.15,
-                letterSpacing: '-0.02em',
-              }}>
-                BG
-              </div>
-            )}
-            <div style={{
-              position: 'absolute',
-              top: 12,
-              left: 12,
-              background: 'var(--accent)',
-              color: 'var(--on-accent)',
-              fontSize: 11,
-              fontWeight: 700,
-              padding: '3px 8px',
-              borderRadius: 4,
-              textTransform: 'uppercase',
-              letterSpacing: '0.05em',
-            }}>
-              Battlegrounds
-            </div>
+        <Link key={patch.id} href={`/patch-notes/${patch.id}`} className={`patch-card${idx === 0 ? ' is-latest' : ''}`}>
+          <div className="patch-card-image" aria-hidden="true" style={patch.image_url ? { backgroundImage: `url(${patch.image_url})` } : undefined}>
+            {!patch.image_url && 'BG'}
           </div>
-          <div style={{ padding: 16 }}>
-            <h2 style={{
-              fontSize: 16,
-              fontWeight: 700,
-              color: 'var(--text-primary)',
-              margin: '0 0 8px',
-              lineHeight: 1.3,
-            }}>
-              {patch.title.replace(/ Patch Notes$/i, '')}
-            </h2>
-            {patch.summary && (
-              <p style={{
-                fontSize: 13,
-                color: 'var(--text-secondary)',
-                margin: '0 0 12px',
-                lineHeight: 1.5,
-                display: '-webkit-box',
-                WebkitLineClamp: 2,
-                WebkitBoxOrient: 'vertical',
-                overflow: 'hidden',
-              }}>
-                {patch.summary}
-              </p>
-            )}
-            <div style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              fontSize: 12,
-              color: 'var(--text-muted)',
-            }}>
-              <span>Blizzard Entertainment</span>
-              <span>{new Date(patch.published_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })}</span>
-            </div>
+          <div className="patch-card-body">
+            <ShortDate iso={patch.published_at} />
+            <h2>{patch.title}</h2>
+            {patch.summary && <p>{patch.summary}</p>}
           </div>
         </Link>
       ))}

@@ -29,14 +29,6 @@ export default function Error({
       background: 'var(--bg-base)',
     }}>
       <div style={{
-        position: 'absolute',
-        top: 0,
-        left: 0,
-        right: 0,
-        height: 1,
-        background: 'var(--gradient-accent-line)',
-      }} />
-      <div style={{
         maxWidth: 400,
         textAlign: 'center',
       }}>
@@ -56,7 +48,7 @@ export default function Error({
         </div>
         <h2 style={{
           fontSize: 20,
-          fontWeight: 800,
+          fontWeight: 600,
           color: 'var(--text-primary)',
           marginBottom: 8,
         }}>

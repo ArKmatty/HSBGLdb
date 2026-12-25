@@ -7,14 +7,14 @@ export default function SiteFooter() {
     <footer
       style={{
         borderTop: '1px solid var(--border-dim)',
-        background: 'var(--gradient-card)',
+        background: 'var(--bg-surface)',
         padding: '32px 20px',
         marginTop: 'auto',
       }}
     >
        <div
          style={{
-           maxWidth: 880,
+           maxWidth: 'var(--page-width)',
            margin: '0 auto',
            display: 'flex',
            justifyContent: 'space-between',

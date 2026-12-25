@@ -117,12 +117,8 @@ export default function ComparePage() {
 
   return (
     <div style={{ minHeight: '100dvh', background: 'var(--bg-base)' }}>
-      <div style={{
-        position: 'fixed', top: 0, left: 0, right: 0, height: 1,
-        background: 'linear-gradient(90deg, transparent, var(--accent), transparent)', zIndex: 100,
-      }} />
 
-      <div style={{ maxWidth: 880, margin: '0 auto', padding: '20px 20px 64px' }}>
+      <div style={{ maxWidth: 'var(--page-width)', margin: '0 auto', padding: '20px 20px 64px' }}>
         <Link
           className="link-muted"
           href={`/player/${encodeURIComponent(players[0].name)}`}
@@ -143,7 +139,7 @@ export default function ComparePage() {
             <GitCompare size={20} />
           </div>
           <div>
-            <h1 style={{ fontSize: 'clamp(18px, 4vw, 28px)', fontWeight: 800, color: 'var(--text-primary)', margin: 0, letterSpacing: '-0.03em' }}>
+            <h1 style={{ fontSize: 'clamp(18px, 4vw, 28px)', fontWeight: 600, color: 'var(--text-primary)', margin: 0, letterSpacing: '-0.03em' }}>
               {players[0].name} <span style={{ color: 'var(--text-muted)', fontWeight: 400 }}>vs</span> {players[1].name}
             </h1>
             <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: '2px 0 0' }}>{t.comparisonSub}</p>
@@ -170,7 +166,7 @@ export default function ComparePage() {
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
                 <div style={{ width: 8, height: 8, borderRadius: '50%', background: COLORS[idx] }} />
-                <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)' }}>{p.name}</span>
+                <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)' }}>{p.name}</span>
               </div>
               {p.loading ? (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--text-muted)', fontSize: 12 }}>
@@ -184,10 +180,10 @@ export default function ComparePage() {
                     { label: t.games, value: p.stats.games, icon: <Swords size={14} /> },
                   ].map(s => (
                     <div key={s.label}>
-                      <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 2 }}>
+                      <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', marginBottom: 2 }}>
                         {s.label}
                       </div>
-                      <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums' }}>
+                      <div style={{ fontSize: 16, fontWeight: 600, color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums' }}>
                         {typeof s.value === 'number' ? s.value.toLocaleString() : s.value}
                       </div>
                     </div>
@@ -216,7 +212,7 @@ export default function ComparePage() {
                   onClick={() => setTimeRange(key)}
                   style={{
                     padding: '8px 14px', borderRadius: 4, fontSize: 12, fontWeight: 600,
-                    border: 'none', cursor: 'pointer', transition: 'all 150ms',
+                    border: 'none', cursor: 'pointer', transition: 'background-color 150ms, color 150ms',
                     background: timeRange === key ? 'var(--accent)' : 'transparent',
                     color: timeRange === key ? 'var(--on-accent)' : 'var(--text-muted)',
                   }}

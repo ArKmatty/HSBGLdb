@@ -15,7 +15,7 @@ export default function PlayerNotFound() {
       <div style={{ textAlign: 'center', maxWidth: 400 }}>
         <div style={{
           fontSize: 64,
-          fontWeight: 900,
+          fontWeight: 600,
           color: 'var(--accent)',
           letterSpacing: '-0.04em',
           marginBottom: 8,
@@ -24,7 +24,7 @@ export default function PlayerNotFound() {
         </div>
         <h2 style={{
           fontSize: 20,
-          fontWeight: 700,
+          fontWeight: 600,
           color: 'var(--text-primary)',
           marginBottom: 8,
         }}>

@@ -63,11 +63,11 @@ export default function AchievementBadges({ currentRank, gamesPlayed, gain7d }: 
     <div style={{ marginBottom: 28 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <span style={{ fontSize: 11, fontWeight: 800, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.14em' }}>
+          <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', }}>
             {t.achievements}
           </span>
           <span style={{
-            fontSize: 11, fontWeight: 700, color: 'var(--accent)',
+            fontSize: 11, fontWeight: 600, color: 'var(--accent)',
             background: 'var(--accent-dim)', padding: '2px 6px', borderRadius: 4,
           }}>
             {unlockedCount}/{achievements.length}

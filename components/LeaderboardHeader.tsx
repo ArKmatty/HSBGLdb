@@ -41,7 +41,7 @@ export default function LeaderboardHeader({ slug, from, to, total, updatedAt, sy
 
   return (
     <header style={{ marginBottom: 16 }}>
-      <h1 style={{ margin: '0 0 12px', fontSize: 20, fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1.3 }}>
+      <h1 style={{ margin: '0 0 12px', fontSize: 20, fontWeight: 600, letterSpacing: '-0.02em', lineHeight: 1.3 }}>
         Hearthstone Battlegrounds {t.leaderboard}
       </h1>
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>

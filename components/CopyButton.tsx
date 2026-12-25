@@ -24,22 +24,14 @@ export default function CopyButton({ text, label }: CopyButtonProps) {
 
   return (
     <button
-      className="btn-ghost"
+      className="btn-ghost action-btn"
       onClick={handleCopy}
       type="button"
       aria-label={copied ? t.copied : `${t.copy} ${label ?? ''}`.trim()}
-      style={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: 4,
-        padding: '4px 8px',
-        borderRadius: 6,
-        fontSize: 11,
-        fontWeight: 500,
-        cursor: 'pointer', ...(copied && { borderColor: 'var(--green)', color: 'var(--green)' }), }}
+      style={copied ? { borderColor: 'var(--green)', color: 'var(--green)' } : undefined}
     >
-      {copied ? <Check size={12} /> : <Copy size={12} />}
-      <span>{copied ? t.copied : t.copy}</span>
+      {copied ? <Check size={14} /> : <Copy size={14} />}
+      <span>{copied ? t.copied : `${t.copy} ${(label ?? '').toLowerCase()}`.trim()}</span>
     </button>
   );
 }

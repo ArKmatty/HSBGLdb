@@ -81,7 +81,7 @@ export default function SiteNav() {
   return (
     <>
       <nav style={{ position: 'sticky', top: 0, zIndex: 50, background: 'var(--bg-surface)', borderBottom: '1px solid var(--border-dim)' }}>
-        <div style={{ maxWidth: 880, margin: '0 auto', padding: '0 12px', display: 'flex', alignItems: 'center', gap: 8, height: 56 }}>
+        <div style={{ maxWidth: 'var(--page-width)', margin: '0 auto', padding: '0 12px', display: 'flex', alignItems: 'center', gap: 8, height: 56 }}>
           <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }} aria-label="HSBGLdb">
             <Image src="/logo.png" alt="" width={28} height={28} style={{ objectFit: 'contain', borderRadius: 6 }} />
             <span className="brand-name">HSBGLdb</span>
@@ -134,7 +134,7 @@ export default function SiteNav() {
               maxWidth: 440,
             }}
           >
-            <h3 id="search-modal-title" style={{ margin: '0 0 12px', fontSize: 14, fontWeight: 700, color: 'var(--text-primary)' }}>
+            <h3 id="search-modal-title" style={{ margin: '0 0 12px', fontSize: 14, fontWeight: 600, color: 'var(--text-primary)' }}>
               {t.searchPlayers}
             </h3>
             <div
@@ -235,7 +235,7 @@ export default function SiteNav() {
                           {player.accountId}
                         </span>
                       </span>
-                      <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent)', fontVariantNumeric: 'tabular-nums', flexShrink: 0, marginLeft: 12 }}>
+                      <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--accent)', fontVariantNumeric: 'tabular-nums', flexShrink: 0, marginLeft: 12 }}>
                         {player.rating.toLocaleString(locale)}
                       </span>
                     </Link>

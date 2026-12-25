@@ -29,7 +29,7 @@ export default async function HomeContent({
   const from = (currentPage - 1) * PAGE_SIZE + 1;
 
   return (
-    <div style={{ maxWidth: 880, margin: '0 auto', padding: '20px 16px 64px' }}>
+    <div style={{ maxWidth: 'var(--page-width)', margin: '0 auto', padding: '20px 16px 64px' }}>
       <LeaderboardHeader
         slug={slug}
         from={players.length ? from : 0}
@@ -39,19 +39,25 @@ export default async function HomeContent({
         syncedAt={syncedAt}
       />
 
-      <div className="panels">
-        <TopMoversWidget players={movers} fallers={fallers} showRegion={isMultiRegion} />
-        <WatchlistWidget />
+      <div className="home-layout">
+        <aside className="home-aside">
+          <div className="panels">
+            <TopMoversWidget players={movers} fallers={fallers} showRegion={isMultiRegion} />
+            <WatchlistWidget />
+          </div>
+        </aside>
+
+        <div className="home-main">
+          <LeaderboardTable players={players} showRegion={isMultiRegion} />
+
+          <HomePagination
+            currentPage={currentPage}
+            hasNext={currentPage * PAGE_SIZE < total}
+            prevHref={currentPage > 1 ? homeHref(slug, currentPage - 1) : null}
+            nextHref={homeHref(slug, currentPage + 1)}
+          />
+        </div>
       </div>
-
-      <LeaderboardTable players={players} showRegion={isMultiRegion} />
-
-      <HomePagination
-        currentPage={currentPage}
-        hasNext={currentPage * PAGE_SIZE < total}
-        prevHref={currentPage > 1 ? homeHref(slug, currentPage - 1) : null}
-        nextHref={homeHref(slug, currentPage + 1)}
-      />
 
       <About />
       <ScrollToTop />

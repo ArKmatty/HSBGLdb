@@ -28,7 +28,7 @@ export default function HomePagination({
   const t = useTranslations();
 
   return (
-    <nav aria-label="Pagination" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 12, marginTop: 28 }} className="animate-fade-in">
+    <nav aria-label="Pagination" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 12, marginTop: 28 }}>
       {prevHref && (
         <Link href={prevHref} style={BTN_STYLE} className="pagination-btn">
           {t.previous}

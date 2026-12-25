@@ -25,8 +25,6 @@ interface Player {
 
 type SortKey = 'rank' | 'name' | 'mmr' | 'delta';
 
-const RANK_COLORS: Record<number, string> = { 1: 'var(--gold)', 2: 'var(--silver)', 3: 'var(--bronze)' };
-
 const SortIcon = memo(function SortIcon({
   column, sortKey, sortDir,
 }: {
@@ -54,34 +52,18 @@ const LeaderboardRow = memo(function LeaderboardRow({
 }) {
   const diff = player.lastRating == null ? null : player.rating - player.lastRating;
   const isLive = twitchData?.isLive;
-  const rankColor = RANK_COLORS[player.rank];
   const isTop3 = player.rank <= 3;
 
   return (
     <tr
-      className={`leaderboard-row${isTop3 ? ' is-top3' : ''}`}
+      className={`leaderboard-row${isTop3 ? ` is-top3 rank-${player.rank}` : ''}`}
     >
       {/* Rank */}
       <td className="rank-cell">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-          {player.rank <= 3 && (
-            <Crown
-              size={14}
-              style={{
-                color: rankColor,
-                flexShrink: 0,
-              }}
-            />
-          )}
-          <span style={{
-            fontSize: 13,
-            fontWeight: 800,
-            fontVariantNumeric: 'tabular-nums',
-            color: rankColor || 'var(--text-muted)',
-          }}>
-            #{player.rank}
-          </span>
-        </div>
+        <span className="rank-num">
+          {isTop3 && <Crown size={14} aria-hidden="true" />}
+          #{player.rank}
+        </span>
         {showRegion && <span className="region-tag">{player.region}</span>}
       </td>
 
@@ -118,7 +100,7 @@ const LeaderboardRow = memo(function LeaderboardRow({
 
       {/* MMR, with the 24h change underneath on mobile */}
       <td className="num">
-        <span style={{ fontWeight: 700 }}>{player.rating.toLocaleString(locale)}</span>
+        <span style={{ fontWeight: 600 }}>{player.rating.toLocaleString(locale)}</span>
         <span className="show-mobile-block"><Delta value={diff} /></span>
       </td>
 
