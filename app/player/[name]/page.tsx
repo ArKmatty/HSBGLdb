@@ -5,8 +5,8 @@ import { getPlayerHistory } from '@/lib/playerHistory';
 import { computeStats } from '@/lib/stats';
 import PlayerPageClient from './PlayerPageClient';
 
-// ISR: player pages are generated on first request and cached at the CDN
-export const revalidate = 600;
+// ISR: 2 hours, as often as the sync writes. Crawlers visit ~2,000 of these: keep regenerations rare
+export const revalidate = 7200;
 
 // Return an empty array to enable runtime ISR for all player paths
 export function generateStaticParams() {

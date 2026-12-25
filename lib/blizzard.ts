@@ -157,7 +157,7 @@ const findStoredPlayer = unstable_cache(
     return p ? { region: p.region, accountid: p.accountId, rating: p.rating, rank: p.rank } : null;
   },
   ['stored-player'],
-  { revalidate: CACHE_LEADERBOARD_SECONDS, tags: ['leaderboard'] }
+  { revalidate: 7200, tags: ['leaderboard'] } // as long as the player pages that read it
 );
 
 /**

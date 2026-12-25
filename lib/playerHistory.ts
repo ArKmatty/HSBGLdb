@@ -24,7 +24,7 @@ const queryHistory = unstable_cache(
     return (data || []).reverse();
   },
   ['player-history'],
-  { revalidate: 600, tags: ['player-history'] }
+  { revalidate: 7200, tags: ['player-history'] } // the sync runs every 2 hours
 );
 
 export async function getPlayerHistory(accountId: string, region?: string | null): Promise<PlayerHistoryRow[]> {
