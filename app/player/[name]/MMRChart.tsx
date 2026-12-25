@@ -20,9 +20,10 @@ interface MMRChartProps {
   timeRange: TimeRange;
   locale: string;
   loadingHistory: boolean;
+  height?: string;
 }
 
-export default function MMRChart({ historyData, timeRange, locale, loadingHistory }: MMRChartProps) {
+export default function MMRChart({ historyData, timeRange, locale, loadingHistory, height = 'clamp(250px, 45vw, 400px)' }: MMRChartProps) {
   const [currentTime] = useState(() => Date.now());
   const t = useTranslations();
 
@@ -59,7 +60,7 @@ export default function MMRChart({ historyData, timeRange, locale, loadingHistor
   }
 
   return (
-    <div style={{ height: 'clamp(250px, 45vw, 400px)', minWidth: 0 }}>
+    <div style={{ height, minWidth: 0 }}>
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 20 }}>
           <XAxis

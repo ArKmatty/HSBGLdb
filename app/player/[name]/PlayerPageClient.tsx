@@ -86,6 +86,15 @@ export default function PlayerPageClient({ decodedName, initialData }: PlayerPag
     return bucketizeHistory(filtered, timeRange, liveData ?? undefined);
   }, [historyData, timeRange, liveData, currentTime]);
 
+  // Same points the chart draws: a flat period gets a short chart and a note
+  const isStable = useMemo(() => {
+    const cutoff = timeRange === 'all' ? 0 : currentTime - RANGE_MS[timeRange];
+    const drawn = pointsInRange(historyData, cutoff, currentTime);
+    return drawn.length > 0 && drawn.every(point => point.mmr === (liveData?.rating ?? drawn[0].mmr));
+  }, [historyData, timeRange, liveData, currentTime]);
+  const stableNote = { '24h': t.stable24h, '7d': t.stable7d, '30d': t.stable30d, all: t.stableAll }[timeRange];
+  const showChart = isStable || chartData.length > 1;
+
   const localeStr = locale === 'it' ? 'it-IT' : 'en-US';
 
   const currentRating = liveData?.rating ?? latestSnapshotRating ?? 0;
@@ -291,9 +300,11 @@ export default function PlayerPageClient({ decodedName, initialData }: PlayerPag
             </div>
           </div>
 
-          <div style={chartData.length > 1 ? { height: 'clamp(250px, 45vw, 400px)' } : undefined} role={chartData.length > 1 ? 'img' : undefined} aria-label={t.history}>
-            {chartData.length > 1 ? (
+          {isStable && <p style={{ margin: '0 0 8px', fontSize: 13, color: 'var(--text-secondary)' }}>{stableNote}</p>}
+          <div style={showChart ? { height: isStable ? 140 : 'clamp(250px, 45vw, 400px)' } : undefined} role={showChart ? 'img' : undefined} aria-label={isStable ? stableNote : t.history}>
+            {showChart ? (
               <MMRChart 
+                height={isStable ? '140px' : undefined}
                 historyData={historyData}
                 timeRange={timeRange}
                 locale={localeStr}
