@@ -20,6 +20,7 @@ interface Player {
   accountid: string;
   rating: number;
   lastRating?: number;
+  region?: string;
 }
 
 type SortKey = 'rank' | 'name' | 'mmr' | 'delta';
@@ -45,11 +46,13 @@ const LeaderboardRow = memo(function LeaderboardRow({
   idx,
   twitchData,
   locale,
+  showRegion,
 }: {
   player: Player;
   idx: number;
   twitchData?: { isLive: boolean; twitchUsername?: string; title?: string; viewerCount?: number };
   locale: Locale;
+  showRegion: boolean;
 }) {
   const diff = player.lastRating ? player.rating - player.lastRating : 0;
   const isLive = twitchData?.isLive;
@@ -96,6 +99,7 @@ const LeaderboardRow = memo(function LeaderboardRow({
             #{player.rank}
           </span>
         </div>
+        {showRegion && <span className="region-tag">{player.region}</span>}
       </td>
 
       {/* Player */}
@@ -180,7 +184,7 @@ const LeaderboardRow = memo(function LeaderboardRow({
   );
 });
 
-export default function LeaderboardTable({ players, twitchStatuses: initialTwitchStatuses = {} }: { players: Player[]; twitchStatuses?: Record<string, { isLive: boolean; twitchUsername?: string; title?: string; viewerCount?: number }> }) {
+export default function LeaderboardTable({ players, showRegion = false, twitchStatuses: initialTwitchStatuses = {} }: { players: Player[]; showRegion?: boolean; twitchStatuses?: Record<string, { isLive: boolean; twitchUsername?: string; title?: string; viewerCount?: number }> }) {
   const locale = useLocale();
   const [twitchStatuses, setTwitchStatuses] = useState(initialTwitchStatuses);
   const [searchTerm, setSearchTerm] = useState("");
@@ -545,11 +549,12 @@ export default function LeaderboardTable({ players, twitchStatuses: initialTwitc
                 const twitchData = twitchStatuses[player.accountid.toLowerCase()];
                 return (
                   <LeaderboardRow
-                    key={`${player.accountid}-${player.rank}`}
+                    key={`${player.region}-${player.accountid}-${player.rank}`}
                     player={player}
                     idx={idx}
                     twitchData={twitchData}
                     locale={locale}
+                    showRegion={showRegion}
                   />
                 );
               })}

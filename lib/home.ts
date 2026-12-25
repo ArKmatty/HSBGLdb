@@ -2,8 +2,8 @@ import type { Metadata } from 'next';
 
 export const REGION_CODES = ['EU', 'US', 'AP', 'CN'] as const;
 
-// Deeper pages only serve crawlers: each one costs a render and 10 Blizzard calls.
-export const MAX_PAGE = 40;
+// 4 regions × 500 tracked players, 100 per page
+export const MAX_PAGE = 20;
 
 export function getSiteBaseUrl(): string {
   // A trailing slash in the env var would produce "//player/x" canonicals

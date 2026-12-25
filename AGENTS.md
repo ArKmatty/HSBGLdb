@@ -24,8 +24,9 @@ npx vitest path/to/test.test.ts  # Run a single test file
 - **App Router** (`app/`) with Server Components by default.
 - **Server Actions** (`app/actions/*.ts`) marked with `"use server"`.
 - **Client Components** (`components/*.tsx`) marked with `"use client"`.
-- **History writes**: only `scripts/sync-leaderboard.mjs` (GitHub Actions) writes `leaderboard_history`; the app reads it.
-- **Database**: schema in `supabase/migrations/001_schema.sql`. `players` = current state, `leaderboard_history` = rating changes only; both written by the `ingest_snapshot` SQL function.
+- **Data writes**: GitHub Actions runs `scripts/sync-leaderboard.mjs` (writes `leaderboard_history` and `players`) and `scripts/sync-patch-notes.mjs` (writes `patch_notes`); the app only reads them.
+- **Leaderboard**: top 500 per region, 100 per page. Live Blizzard data with the database as fallback; CN is database only.
+- **Database**: schema in `supabase/migrations/` (applied by hand, in order). `players` = current state, `leaderboard_history` = rating changes only; both written by the `ingest_snapshot` SQL function.
 - **Data layer**: Supabase — `supabase` (anon key, client-safe, RLS-protected) + `supabaseAdmin` (service role, server-only, bypasses RLS) + Blizzard API (`lib/blizzard.ts`).
 - **Caching**: `unstable_cache` from `next/cache` with explicit revalidate times; `fetch` with `{ next: { revalidate: SECONDS } }` for external APIs.
 - **Path aliases**: `@/*` maps to project root (configured in `tsconfig.json`).
@@ -39,10 +40,9 @@ npx vitest path/to/test.test.ts  # Run a single test file
 ## Critical Conventions
 
 ### Styling
-- **100% inline styles** via `style={{ ... }}` — no Tailwind utility classes in components. Exception: layout-level Tailwind classes in `layout.tsx` (e.g., `className="min-h-full flex flex-col"`).
+- **CSS classes in `app/globals.css`** for hover, focus, responsive and theme styles; inline `style={{ ... }}` is fine for one-off layout. No Tailwind utility classes in components (exception: layout-level classes in `layout.tsx`).
 - All colors reference CSS custom properties (`--bg-base`, `--accent`, `--text-primary`, etc.) — never hardcode hex values. Exception: `global-error.tsx` hardcodes hex since it renders before CSS loads.
-- Hover effects via `onMouseEnter`/`onMouseLeave` mutating `e.currentTarget.style`.
-- Custom CSS classes only for animations/responsive: `.animate-fade-in`, `.hide-mobile`, `.leaderboard-row`, `.animate-spin`, `.animate-shimmer`, `.pagination-btn`.
+- Hover effects in CSS, not `onMouseEnter`/`onMouseLeave` (older components still do the latter; move them when you touch them).
 
 ### TypeScript & Components
 - **Strict mode enabled**, target ES2017 — no `any` unless unavoidable (e.g., Twitch API responses).
@@ -78,14 +78,13 @@ npx vitest path/to/test.test.ts  # Run a single test file
 - Sanitize user input (e.g., strip HTML from usernames) before database operations.
 
 ### API Routes
-- Protect cron endpoints with `CRON_SECRET` Bearer token auth.
 - Use `cache: 'no-store'` for fresh data in API handlers.
 - OG images use edge runtime with `ImageResponse` from `next/og`.
 - CN region uses separate API endpoint (`webapi.blizzard.cn`) — handle in cron sync.
 
 ### Environment Variables
 - **Client-safe**: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SITE_URL`.
-- **Server-only**: `BLIZZARD_CLIENT_ID/SECRET`, `TWITCH_CLIENT_ID/SECRET`, `CRON_SECRET`, `ADMIN_SECRET`, `SUPABASE_SERVICE_ROLE_KEY`.
+- **Server-only**: `BLIZZARD_CLIENT_ID/SECRET`, `TWITCH_CLIENT_ID/SECRET`, `ADMIN_SECRET`, `SUPABASE_SERVICE_ROLE_KEY`.
 - **Validation at module load**: `lib/supabase.ts` throws immediately if `NEXT_PUBLIC_SUPABASE_URL` or `NEXT_PUBLIC_SUPABASE_ANON_KEY` are missing. Other env vars are read lazily or have fallbacks.
 - Never log or expose secret values. Use placeholder fallbacks in development (see `.env.example`).
 

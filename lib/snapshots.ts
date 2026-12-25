@@ -22,19 +22,27 @@ export async function getCurrentPlayers(region: string): Promise<CurrentPlayer[]
   return data || [];
 }
 
-/** Top 5 gainers and losers of the past 24 hours. */
-export const getMoversAndFallers = unstable_cache(
-  async (region: string = 'EU') => {
+const queryMovers = unstable_cache(
+  async (region: string) => {
     const [up, down] = await Promise.all([
       inTop(region).gt('delta_24h', 0).order('delta_24h', { ascending: false }).limit(5),
       inTop(region).lt('delta_24h', 0).order('delta_24h', { ascending: true }).limit(5),
     ]);
-    if (up.error || down.error) {
-      console.error('[Movers] Error for', region, up.error?.message || down.error?.message);
-    }
+    // Thrown so that a failed query is never cached as "nobody moved"
+    if (up.error || down.error) throw new Error(up.error?.message || down.error?.message);
     const toPlayer = (p: CurrentPlayer) => ({ accountid: p.accountId, diff: p.delta_24h, rating: p.rating });
     return { movers: (up.data || []).map(toPlayer), fallers: (down.data || []).map(toPlayer) };
   },
   ['movers-fallers-combined-cache'],
   { revalidate: 600, tags: ['movers', 'fallers'] }
 );
+
+/** Top 5 gainers and losers of the past 24 hours. */
+export async function getMoversAndFallers(region: string = 'EU') {
+  try {
+    return await queryMovers(region);
+  } catch (error) {
+    console.error('[Movers] Error for', region, error);
+    return { movers: [], fallers: [] };
+  }
+}

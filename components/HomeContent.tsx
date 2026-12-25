@@ -1,6 +1,7 @@
-import { getLeaderboard, getMultiRegionLeaderboard } from '@/lib/blizzard';
+import { notFound } from 'next/navigation';
+import { getLeaderboardPage, PAGE_SIZE } from '@/lib/blizzard';
 import { getMoversAndFallers } from '@/lib/snapshots';
-import { homeHref, MAX_PAGE } from '@/lib/home';
+import { homeHref } from '@/lib/home';
 import LeaderboardTable from './LeaderboardTable';
 import TopMoversWidget from './TopMoversWidget';
 import RecentSearches from './RecentSearches';
@@ -25,14 +26,13 @@ export default async function HomeContent({
   slug,
   currentPage,
 }: HomeContentProps) {
-  const region = regions[0] === 'ALL' ? 'EU' : regions[0];
+  const region = regions[0];
 
-  const [players, moversAndFallers] = await Promise.all([
-    isMultiRegion
-      ? getMultiRegionLeaderboard(regions.filter(r => r !== 'ALL'), currentPage)
-      : getLeaderboard(regions[0], currentPage),
+  const [{ players, total }, moversAndFallers] = await Promise.all([
+    getLeaderboardPage(regions, currentPage),
     getMoversAndFallers(region),
   ]);
+  if (currentPage > 1 && players.length === 0) notFound();
 
   const { movers: topMovers, fallers: topFallers } = moversAndFallers;
 
@@ -85,13 +85,13 @@ export default async function HomeContent({
         </section>
 
         <section>
-          <LeaderboardTable players={players} />
+          <LeaderboardTable players={players} showRegion={isMultiRegion} />
         </section>
 
         {/* Pagination */}
         <HomePagination
           currentPage={currentPage}
-          hasNext={players.length >= 10 && currentPage < MAX_PAGE}
+          hasNext={currentPage * PAGE_SIZE < total}
           prevHref={currentPage > 1 ? homeHref(slug, currentPage - 1) : null}
           nextHref={homeHref(slug, currentPage + 1)}
         />

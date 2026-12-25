@@ -55,6 +55,7 @@ export interface BlizzardLeaderboardRow {
   accountid: string;
   rating: number;
   lastRating?: number;
+  region?: string;
 }
 
 export interface BlizzardLeaderboardData {

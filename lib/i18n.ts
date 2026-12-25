@@ -8,7 +8,7 @@ export function detectLocaleClient(): Locale {
 
 export const translations = {
   en: {
-    subtitle: 'Top 100 per region · live updates',
+    subtitle: 'Top 500 per region · live updates',
     previous: '← Previous',
     next: 'Next →',
     page: 'Page',
@@ -43,7 +43,7 @@ export const translations = {
     watchlist: 'Watchlist',
   },
   it: {
-    subtitle: 'Top 100 per regione · aggiornamento live',
+    subtitle: 'Top 500 per regione · aggiornamento live',
     previous: '← Precedente',
     next: 'Successiva →',
     page: 'Pagina',

@@ -1,18 +1,21 @@
 import type { Metadata } from 'next';
 import { getSiteBaseUrl } from '@/lib/home';
 import Image from 'next/image';
-import { getPatchNotes } from '@/lib/patchNotes';
+import { getPatchNote, getPatchNotes } from '@/lib/patchNotes';
 import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import PatchBlocks from '@/components/PatchBlocks';
 
 interface PatchNotePageProps {
   params: Promise<{ slug: string }>;
 }
 
+export const revalidate = 3600;
+
 export async function generateMetadata({ params }: PatchNotePageProps): Promise<Metadata> {
   const { slug } = await params;
-  const patchNotes = await getPatchNotes(50);
-  const patch = patchNotes.find(p => p.id === slug);
-  
+  const patch = await getPatchNote(slug);
+
   if (!patch) {
     return { title: 'Patch Note Not Found' };
   }
@@ -25,40 +28,14 @@ export async function generateMetadata({ params }: PatchNotePageProps): Promise<
 }
 
 export async function generateStaticParams() {
-  const patchNotes = await getPatchNotes(50);
+  const patchNotes = await getPatchNotes();
   return patchNotes.map(p => ({ slug: p.id }));
 }
 
 export default async function PatchNotePage({ params }: PatchNotePageProps) {
   const { slug } = await params;
-  const patchNotes = await getPatchNotes(50);
-  const patch = patchNotes.find(p => p.id === slug);
-
-  if (!patch) {
-    return (
-      <main style={{ minHeight: '100dvh', background: 'var(--bg-base)', padding: '40px 20px' }}>
-        <div style={{ maxWidth: 800, margin: '0 auto' }}>
-          <Link href="/patch-notes" style={{ color: 'var(--accent)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 8, marginBottom: 24 }}>
-            ← Back to Patch Notes
-          </Link>
-          <h1 style={{ color: 'var(--text-primary)', fontSize: 24 }}>Patch Note Not Found</h1>
-        </div>
-      </main>
-    );
-  }
-
-  const formatDate = (dateStr: string) => {
-    try {
-      const [month, day, year] = dateStr.split('/');
-      return new Date(parseInt(year), parseInt(month) - 1, parseInt(day)).toLocaleDateString('en-US', {
-        month: 'long',
-        day: 'numeric',
-        year: 'numeric',
-      });
-    } catch {
-      return dateStr;
-    }
-  };
+  const patch = await getPatchNote(slug);
+  if (!patch) notFound();
 
   return (
     <main style={{ minHeight: '100dvh', background: 'var(--bg-base)' }}>
@@ -103,7 +80,7 @@ export default async function PatchNotePage({ params }: PatchNotePageProps) {
                 Battlegrounds
               </span>
               <span style={{ background: 'var(--bg-elevated)', color: 'var(--text-secondary)', fontSize: 12, padding: '4px 10px', borderRadius: 6 }}>
-                {formatDate(patch.date)}
+                {new Date(patch.published_at).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' })}
               </span>
             </div>
 
@@ -137,25 +114,9 @@ export default async function PatchNotePage({ params }: PatchNotePageProps) {
               View Original Source →
             </a>
 
-            {patch.battlegrounds_changes && (
-              <div style={{ borderTop: '1px solid var(--border-dim)', paddingTop: 24 }}>
-                <h2 style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)', margin: '0 0 16px' }}>
-                  Battlegrounds Changes
-                </h2>
-                <div 
-                  style={{ 
-                    fontSize: 14, 
-                    color: 'var(--text-secondary)', 
-                    lineHeight: 1.7,
-                    whiteSpace: 'pre-wrap',
-                    maxHeight: 'none',
-                    overflow: 'visible',
-                  }}
-                >
-                  {patch.battlegrounds_changes}
-                </div>
-              </div>
-            )}
+            <div style={{ borderTop: '1px solid var(--border-dim)', paddingTop: 24 }}>
+              <PatchBlocks blocks={patch.blocks} />
+            </div>
           </div>
         </article>
       </div>

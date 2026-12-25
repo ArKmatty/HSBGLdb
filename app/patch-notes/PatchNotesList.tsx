@@ -2,19 +2,10 @@
 
 import Link from 'next/link';
 import { ScrollText } from 'lucide-react';
-
-interface PatchNote {
-  id: string;
-  title: string;
-  date: string;
-  url: string;
-  image_url?: string;
-  summary: string;
-  battlegrounds_changes: string;
-}
+import type { PatchNoteSummary } from '@/lib/patchNotes';
 
 interface PatchNotesListProps {
-  patchNotes: PatchNote[];
+  patchNotes: PatchNoteSummary[];
 }
 
 export default function PatchNotesList({ patchNotes }: PatchNotesListProps) {
@@ -40,19 +31,6 @@ export default function PatchNotesList({ patchNotes }: PatchNotesListProps) {
       </div>
     );
   }
-
-  const formatDate = (dateStr: string) => {
-    try {
-      const [month, day, year] = dateStr.split('/');
-      return new Date(parseInt(year), parseInt(month) - 1, parseInt(day)).toLocaleDateString('en-US', {
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric',
-      });
-    } catch {
-      return dateStr;
-    }
-  };
 
   return (
     <div style={{
@@ -156,7 +134,7 @@ export default function PatchNotesList({ patchNotes }: PatchNotesListProps) {
               color: 'var(--text-muted)',
             }}>
               <span>Blizzard Entertainment</span>
-              <span>{formatDate(patch.date)}</span>
+              <span>{new Date(patch.published_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })}</span>
             </div>
           </div>
         </Link>

@@ -17,16 +17,17 @@ Sito Next.js su Vercel (deploy automatico a ogni push su main)
 
 - Schema del database: `supabase/migrations/001_schema.sql`.
 - Il sito non scrive lo storico, lo legge soltanto. Il database è accessibile solo dal server.
-- CN arriva solo dal database; EU, US e AP anche dall'API Blizzard (cache 10 minuti).
-- Top 500 giocatori per regione.
+- CN arriva solo dal database; EU, US e AP dall'API Blizzard (cache 10 minuti), col database come riserva.
+- Top 500 giocatori per regione, 100 per pagina.
+- Patch notes: lo stesso workflow esegue `scripts/sync-patch-notes.mjs`, che legge `articleList` di Blizzard (API non documentata) e salva solo il testo Battlegrounds.
 
 ## Chiavi
 
 | Dove | Nomi |
 |---|---|
 | `.env.local` e Vercel | `NEXT_PUBLIC_SUPABASE_URL` (senza `/rest/v1/`), `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `BLIZZARD_CLIENT_ID`, `BLIZZARD_CLIENT_SECRET` |
-| Solo Vercel | `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET` (banner live), `ADMIN_SECRET`, `CRON_SECRET`, `NEXT_PUBLIC_SITE_URL` |
-| GitHub Actions | `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET`, `SITE_URL` |
+| Solo Vercel | `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET` (banner live), `ADMIN_SECRET`, `NEXT_PUBLIC_SITE_URL` |
+| GitHub Actions | `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` |
 
 Le variabili "Solo Vercel" non sono state controllate.
 
@@ -47,7 +48,7 @@ Le variabili "Solo Vercel" non sono state controllate.
 ## Da fare
 
 - [ ] Rework di UI e logiche.
-- [ ] Sezione patch notes: non funziona, ferma ad aprile 2026.
+- [ ] Patch notes rifatte: lanciare il workflow "Data Sync" a mano e controllare il tab Patch (migrazione 002 già applicata).
 - [ ] Reinviare la sitemap in Search Console.
 - [ ] Aggiornare `README.md`, che descrive ancora parti rimosse (es. `lib/ingest.ts`).
 - [ ] Aggiornare gli strumenti di sviluppo con avvisi di sicurezza (vitest, jsdom).

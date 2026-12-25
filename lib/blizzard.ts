@@ -1,6 +1,6 @@
 import { supabaseAdmin } from './supabase';
 import { unstable_cache } from 'next/cache';
-import { getCurrentPlayers, type CurrentPlayer } from './snapshots';
+import { getCurrentPlayers } from './snapshots';
 import type { BlizzardLeaderboardRow, BlizzardLeaderboardData, BlizzardPlayerLive } from './types';
 
 const REVALIDATE_SECONDS = 600;
@@ -43,10 +43,6 @@ function setCachedPlayerLive(key: string, result: BlizzardPlayerLive | null) {
   playerLiveCache.set(key, { result, expiry: Date.now() + PLAYER_LIVE_CACHE_TTL_MS });
 }
 
-function isValidLeaderboardPage(data: unknown): data is BlizzardLeaderboardData {
-  return typeof data === 'object' && data !== null;
-}
-
 /**
  * Fetch with exponential backoff retry
  * @param url - URL to fetch
@@ -81,137 +77,67 @@ async function fetchWithRetry(
   throw lastError || new Error(`[${label}] Failed after ${maxRetries} attempts`);
 }
 
-export const getLeaderboard = unstable_cache(
-  async (region = 'EU', page = 1) => {
-    const VALID_REGIONS = ['EU', 'US', 'AP', 'CN'] as const;
-    if (!VALID_REGIONS.includes(region as typeof VALID_REGIONS[number])) {
-      console.error(`[Blizzard] Invalid region: ${region}`);
-      return [];
+export const PAGE_SIZE = 100;
+const API_PAGES = 20; // 25 players each: the 500 per region that the sync tracks
+
+/** The live top 500 of a region. Throws if any page fails: a list with holes is worse than none. */
+async function fetchLivePlayers(region: string): Promise<BlizzardLeaderboardRow[]> {
+  const pages = await Promise.all(
+    Array.from({ length: API_PAGES }, async (_, i) => {
+      const res = await fetchWithRetry(
+        `https://hearthstone.blizzard.com/en-us/api/community/leaderboardsData?region=${region}&leaderboardId=battlegrounds&page=${i + 1}`,
+        { next: { revalidate: REVALIDATE_SECONDS } },
+        3,
+        `Blizzard ${region} page ${i + 1}`
+      );
+      if (!res.ok) throw new Error(`Blizzard ${region} page ${i + 1} answered ${res.status}`);
+      const data = await res.json() as BlizzardLeaderboardData;
+      return data.leaderboard?.rows || [];
+    })
+  );
+  return pages.flat();
+}
+
+/**
+ * Live data first, the last sync when Blizzard fails (CN is only ever read from the database).
+ * Throws when neither works, so an empty board is never cached and the last good page stays up.
+ */
+const getRegionPlayers = unstable_cache(
+  async (region: string): Promise<BlizzardLeaderboardRow[]> => {
+    let liveFailed = false;
+    if (region !== 'CN') {
+      try {
+        const live = await fetchLivePlayers(region);
+        if (live.length) {
+          const known = await getCurrentPlayers(region).catch((error) => {
+            console.error(`[Blizzard] Trend data unavailable for ${region}:`, error);
+            return [];
+          });
+          const ratings = new Map(known.map(r => [r.accountId.toLowerCase(), r.rating_24h]));
+          return live.map(p => ({ ...p, region, lastRating: ratings.get(p.accountid.toLowerCase()) ?? p.rating }));
+        }
+      } catch (error) {
+        console.error(`[Blizzard] Live ${region} unavailable, using the database:`, error);
+        liveFailed = true;
+      }
     }
 
-    if (!Number.isInteger(page) || page < 1) {
-      console.error(`[Blizzard] Invalid page: ${page}`);
-      return [];
-    }
-
-    // Fetch from single region
-    const players = await fetchRegionLeaderboard(region, page);
-    console.log(`[Blizzard] Cached leaderboard for ${region} page ${page}: ${players.length} players`);
-    return players;
+    const stored = await getCurrentPlayers(region);
+    if (!stored.length && liveFailed) throw new Error(`No leaderboard data for ${region}`);
+    return stored.map(r => ({ rank: r.rank, accountid: r.accountId, rating: r.rating, lastRating: r.rating_24h, region }));
   },
-  ['leaderboard-cache'],
+  ['region-leaderboard'],
   { revalidate: CACHE_LEADERBOARD_SECONDS, tags: ['leaderboard'] }
 );
 
-/**
- * Fetch leaderboard from multiple regions combined
- */
-export const getMultiRegionLeaderboard = unstable_cache(
-  async (regions: string[], page = 1) => {
-    if (!Array.isArray(regions) || regions.length === 0) {
-      return [];
-    }
+/** One page of a region, or of all regions combined and re-ranked by rating. */
+export async function getLeaderboardPage(regions: string[], page: number) {
+  const lists = await Promise.all(regions.map(region => getRegionPlayers(region)));
+  const players = lists.length === 1
+    ? lists[0]
+    : lists.flat().sort((a, b) => b.rating - a.rating).map((p, i) => ({ ...p, rank: i + 1 }));
 
-    const allPlayers = await Promise.all(
-      regions.map(region => fetchRegionLeaderboard(region, page))
-    );
-
-    // Flatten and combine results
-    const combined = allPlayers.flat();
-
-    // Re-sort by rank across regions
-    return combined.sort((a, b) => a.rank - b.rank);
-  },
-  ['multiregion-leaderboard-cache'],
-  { revalidate: CACHE_LEADERBOARD_SECONDS, tags: ['leaderboard', 'multiregion'] }
-);
-
-/**
- * Fetch leaderboard from a single region
- */
-async function fetchRegionLeaderboard(region: string, page: number): Promise<BlizzardLeaderboardRow[]> {
-  const VALID_REGIONS = ['EU', 'US', 'AP', 'CN'] as const;
-  if (!VALID_REGIONS.includes(region as typeof VALID_REGIONS[number])) {
-    console.error(`[Blizzard] Invalid region: ${region}`);
-    return [];
-  }
-
-  if (!Number.isInteger(page) || page < 1) {
-    console.error(`[Blizzard] Invalid page: ${page}`);
-    return [];
-  }
-
-  console.log(`[Blizzard] Fetching ${region} page ${page}...`);
-
-  if (region === 'CN') {
-    // CN: Fetch from database (populated by cron sync) instead of live API
-    // This is more reliable as CN API often fails from Vercel
-    
-    let current: CurrentPlayer[];
-    try {
-      current = await getCurrentPlayers('CN');
-    } catch (error) {
-      console.error('[Blizzard CN] Database error:', error);
-      return [];
-    }
-
-    const pageSize = 100;
-    return current
-      .map((r, idx) => ({ rank: idx + 1, accountid: r.accountId, rating: r.rating, lastRating: r.rating_24h }))
-      .slice((page - 1) * pageSize, page * pageSize);
-  }
-
-  const pageSize = 10;
-  const startPage = ((page - 1) * pageSize) + 1;
-
-  const requests = Array.from({ length: pageSize }, (_, i) => {
-    const apiPage = startPage + i;
-    return fetchWithRetry(
-      `https://hearthstone.blizzard.com/en-us/api/community/leaderboardsData?region=${region}&leaderboardId=battlegrounds&page=${apiPage}`,
-      { next: { revalidate: REVALIDATE_SECONDS } },
-      3, // 3 retry attempts
-      `[Blizzard ${region}] page ${apiPage}`
-    )
-      .then(res => {
-        if (!res.ok) {
-          console.error(`[Blizzard] API error: ${res.status} for page ${apiPage}`);
-          return { leaderboard: { rows: [] } };
-        }
-        return res.json();
-      })
-      .catch(err => {
-        console.error(`[Blizzard] Fetch error for page ${apiPage}:`, err);
-        return { leaderboard: { rows: [] } };
-      });
-  });
-
-  const results = await Promise.all(requests);
-  const currentPlayers = results
-    .filter(isValidLeaderboardPage)
-    .flatMap(data => data.leaderboard?.rows || []);
-
-  if (currentPlayers.length === 0) return [];
-
-  const known = await getCurrentPlayers(region).catch((error) => {
-    console.error(`[Blizzard] Trend data unavailable for ${region}:`, error);
-    return [];
-  });
-  const snapshotMap = new Map(known.map(r => [r.accountId.toLowerCase(), r.rating_24h]));
-
-  const playersWithTrend = currentPlayers.map(player => {
-    const oldestRating = snapshotMap.get(player.accountid.toLowerCase());
-    const lastRating = oldestRating !== undefined ? oldestRating : player.rating;
-    return {
-      ...player,
-      lastRating,
-    };
-  });
-
-  const minRank = Math.min(...playersWithTrend.map(p => p.rank));
-  const maxRank = Math.max(...playersWithTrend.map(p => p.rank));
-  console.log(`[Blizzard] ${region} page ${page}: ${playersWithTrend.length} players (ranks ${minRank}-${maxRank})`);
-
-  return playersWithTrend;
+  return { players: players.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE), total: players.length };
 }
 
 export const getPlayerLiveStats = unstable_cache(

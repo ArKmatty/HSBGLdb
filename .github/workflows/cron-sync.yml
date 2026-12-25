@@ -1,4 +1,4 @@
-name: Leaderboard Sync
+name: Data Sync
 
 on:
   schedule:
@@ -33,6 +33,15 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: node scripts/sync-leaderboard.mjs
 
+      - name: Run patch notes sync
+        # A leaderboard failure must not stop the patch notes, and the other way round
+        if: ${{ !cancelled() }}
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: node scripts/sync-patch-notes.mjs
+
       - name: Report failure to GitHub Issues
         if: failure()
         env:
@@ -51,5 +60,5 @@ jobs:
             gh issue comment "$EXISTING" --repo "$GITHUB_REPOSITORY" --body "Sync failed again. Run: $RUN_URL"
           else
             gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" \
-              --body "Leaderboard sync failed. Run: $RUN_URL" --label cron-failure
+              --body "Leaderboard or patch notes sync failed. Run: $RUN_URL" --label cron-failure
           fi

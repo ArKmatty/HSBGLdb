@@ -10,7 +10,7 @@ Live MMR (Matchmaking Rating) rankings for Hearthstone Battlegrounds players acr
 
 ## ✨ Features
 
-- **Regional Leaderboards** — Browse top 100 players per region with pagination (EU, US, AP, CN)
+- **Regional Leaderboards** — Browse the top 500 players per region with pagination (EU, US, AP, CN)
 - **Top Movers** — Discover the fastest-climbing players and biggest drops in the last 24 hours
 - **Player Profiles** — MMR history charts, live rank tracking, peak rating, 7-day trends, and match statistics
 - **Twitch Integration** — See which ranked players are currently streaming with live viewer counts
@@ -73,7 +73,7 @@ hearthstone-leaderboard/
 │   ├── stats.ts            # MMR statistics and trend calculations
 │   ├── ingest.ts           # Data ingestion from API to database
 │   ├── i18n.ts             # Internationalization (EN/IT)
-│   ├── patchNotes.ts       # Patch note scraping utilities
+│   ├── patchNotes.ts       # Patch note reads
 │   ├── types.ts            # Shared TypeScript interfaces
 │   └── __tests__/          # Unit tests
 ├── public/                 # Static assets
@@ -126,7 +126,6 @@ TWITCH_CLIENT_ID=
 TWITCH_CLIENT_SECRET=
 
 # Security
-CRON_SECRET=              # For protecting cron endpoints
 ADMIN_SECRET=             # For admin authentication
 
 # Configuration
@@ -226,7 +225,6 @@ Blizzard API ──→ unstable_cache ──→ Server Components
   - Content Security Policy (CSP)
   - `Permissions-Policy: camera=(), microphone=(), geolocation=()`
 - **Admin auth** via HMAC-signed session tokens in cookies
-- **Cron endpoints** protected with `CRON_SECRET` Bearer token
 - **Input sanitization** (strip HTML from usernames, etc.)
 
 ## ♿ Accessibility
@@ -246,16 +244,13 @@ Deployed on **[Vercel](https://vercel.com)**. Pushes to `main` branch trigger au
 
 | Workflow | Purpose |
 |----------|---------|
-| `cron-sync.yml` | Automated leaderboard data synchronization |
-| `patch-notes-sync.yml` | Patch notes scraping automation |
+| `cron-sync.yml` | Leaderboard and patch notes synchronization, every 2 hours |
 
 ## 🎨 Styling Conventions
 
-- **100% inline styles** via `style={{ ... }}` — no Tailwind utility classes in components
+- **CSS classes** in `app/globals.css` for hover, responsive and theme styles; no Tailwind utility classes in components
 - All colors reference **CSS custom properties** (`--bg-base`, `--accent`, `--text-primary`, etc.)
 - **Never hardcode hex values** (exception: `global-error.tsx` hardcodes hex since it renders before CSS loads)
-- Hover effects via `onMouseEnter`/`onMouseLeave` mutating `e.currentTarget.style`
-- Custom CSS classes only for animations: `.animate-fade-in`, `.animate-shimmer`, `.animate-spin`, `.pagination-btn`, `.leaderboard-row`
 
 ## 📝 Code Conventions
 

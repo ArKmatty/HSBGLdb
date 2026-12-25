@@ -5,13 +5,13 @@ import PatchNotesList from './PatchNotesList';
 
 export async function generateMetadata(): Promise<Metadata> {
   const baseUrl = getSiteBaseUrl();
-  const patchNotes = await getPatchNotes(1);
+  const patchNotes = await getPatchNotes();
   const latestPatch = patchNotes[0];
 
   return {
     title: 'Battlegrounds Patch Notes',
     alternates: { canonical: `${baseUrl}/patch-notes` },
-    description: latestPatch?.summary || 'Latest Hearthstone Battlegrounds patch notes, balance changes, and meta updates. Stay current with the newest BG changes.',
+    description: latestPatch?.summary ?? 'Latest Hearthstone Battlegrounds patch notes, balance changes, and meta updates. Stay current with the newest BG changes.',
     openGraph: {
       title: 'Battlegrounds Patch Notes',
       description: 'Latest Hearthstone Battlegrounds patch notes and balance changes',
@@ -30,7 +30,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export const revalidate = 3600;
 
 export default async function PatchNotesPage() {
-  const patchNotes = await getPatchNotes(20);
+  const patchNotes = await getPatchNotes();
 
   return (
     <main style={{ minHeight: '100dvh', background: 'var(--bg-base)' }}>

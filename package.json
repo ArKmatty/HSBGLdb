@@ -30,6 +30,7 @@
     "eslint": "^9",
     "eslint-config-next": "^16.5.3",
     "jsdom": "^26.0.0",
+    "supabase": "^3.8.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^5",
     "vitest": "^3.2.7"
