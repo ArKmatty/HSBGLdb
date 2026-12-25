@@ -61,9 +61,11 @@ interface InitialData {
 interface PlayerPageClientProps {
   decodedName: string;
   initialData: InitialData;
+  /** Server-rendered text below the chart */
+  children?: React.ReactNode;
 }
 
-export default function PlayerPageClient({ decodedName, initialData }: PlayerPageClientProps) {
+export default function PlayerPageClient({ decodedName, initialData, children }: PlayerPageClientProps) {
   const { historyData, liveData, stats, latestSnapshotRating, playerRegion } = initialData;
   const locale = useLocale();
   const t = useTranslations();
@@ -337,6 +339,8 @@ export default function PlayerPageClient({ decodedName, initialData }: PlayerPag
             </table>
           </div>
         </div>
+
+        {children}
       </div>
 
       <ScrollToTop />

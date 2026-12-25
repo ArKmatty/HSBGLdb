@@ -141,37 +141,32 @@ export async function getLeaderboardPage(regions: string[], page: number) {
   };
 }
 
+interface StoredPlayer extends BlizzardPlayerLive {
+  inTop: boolean;
+  current: boolean; // in the top 500 and synced in the last 24 hours
+}
+
 // Throws on error so that a failed query is never cached as "unknown player"
 const findStoredPlayer = unstable_cache(
-  async (name: string): Promise<BlizzardPlayerLive | null> => {
-    const { data, error } = await supabaseAdmin
-      .from('players')
-      .select('region, accountId, rating, rank')
-      .ilike('accountId', name.replace(/[\\%_]/g, '\\$&'))
-      .eq('in_top', true)
-      .gte('updated_at', new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString())
-      .order('rating', { ascending: false })
-      .limit(1);
+  async (name: string): Promise<StoredPlayer | null> => {
+    const query = supabaseAdmin.from('players').select('region, accountId, rating, rank, in_top, updated_at');
+    // PostgREST reads "*" as a wildcard even in ILIKE, so hidden names ("******") are matched exactly
+    const matching = name.includes('*')
+      ? query.eq('accountId', name)
+      : query.ilike('accountId', name.replace(/[\\%_]/g, '\\$&'));
+    const { data, error } = await matching.order('rating', { ascending: false }).limit(10);
     if (error) throw new Error(error.message);
-    const p = data?.[0];
-    return p ? { region: p.region, accountid: p.accountId, rating: p.rating, rank: p.rank } : null;
+
+    const dayAgo = Date.now() - 24 * 60 * 60 * 1000;
+    const isCurrent = (p: { in_top: boolean; updated_at: string }) => p.in_top && Date.parse(p.updated_at) >= dayAgo;
+    const p = data?.find(isCurrent) ?? data?.[0];
+    return p ? { region: p.region, accountid: p.accountId, rating: p.rating, rank: p.rank, inTop: p.in_top, current: isCurrent(p) } : null;
   },
   ['stored-player'],
   { revalidate: 7200, tags: ['leaderboard'] } // as long as the player pages that read it
 );
 
-/**
- * Current rank and rating of a player, from the last sync. Blizzard is asked only for a
- * player the database lacks (entered the top 500 since then, or database unreachable).
- */
-export async function getPlayerLiveStats(name: string): Promise<BlizzardPlayerLive | null> {
-  try {
-    const stored = await findStoredPlayer(name.toLowerCase());
-    if (stored) return stored;
-  } catch (error) {
-    console.error(`[Blizzard] Database lookup failed for ${name}:`, error);
-  }
-
+async function findOnBoards(name: string): Promise<BlizzardPlayerLive | null> {
   const boards = await Promise.allSettled(
     REGION_CODES.filter(r => r !== 'CN').map(region => getRegionBoard(region))
   );
@@ -182,3 +177,64 @@ export async function getPlayerLiveStats(name: string): Promise<BlizzardPlayerLi
   }
   return null;
 }
+
+export interface FoundPlayer {
+  accountid: string; // the spelling every URL should use
+  region: string;
+  live: BlizzardPlayerLive | null; // null once out of the top 500
+}
+
+/**
+ * A player by name, from the last sync. Blizzard is asked only when the database can't answer
+ * (a newcomer, a stalled sync, database unreachable). Null means the name was never seen;
+ * throws when that can't be told, so that a failure never turns into a 404.
+ */
+export async function findPlayer(name: string): Promise<FoundPlayer | null> {
+  let stored: StoredPlayer | null = null;
+  let failure: unknown;
+  try {
+    stored = await findStoredPlayer(name.includes('*') ? name : name.toLowerCase());
+  } catch (error) {
+    console.error(`[Blizzard] Database lookup failed for ${name}:`, error);
+    failure = error;
+  }
+
+  if (stored) {
+    const { inTop, current, ...player } = stored;
+    // Out of the top at the last sync: no need to ask. Stale but in top: the sync may be stuck
+    const live = current ? player : inTop ? await findOnBoards(name) : null;
+    return { accountid: player.accountid, region: player.region, live };
+  }
+
+  const live = await findOnBoards(name);
+  if (live) return { accountid: live.accountid, region: live.region, live };
+  if (failure) throw failure;
+  return null;
+}
+
+/** Current rank and rating of a player, or null when not in the top 500 or unknown */
+export async function getPlayerLiveStats(name: string): Promise<BlizzardPlayerLive | null> {
+  try {
+    return (await findPlayer(name))?.live ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** The players ranked just above and below, for links between player pages */
+export const getNearbyPlayers = unstable_cache(
+  async (region: string, rank: number) => {
+    const { data, error } = await supabaseAdmin
+      .from('players')
+      .select('accountId, rating, rank')
+      .eq('region', region)
+      .eq('in_top', true)
+      .gte('rank', rank - 3)
+      .lte('rank', rank + 3)
+      .order('rank');
+    if (error) throw new Error(error.message);
+    return data ?? [];
+  },
+  ['nearby-players'],
+  { revalidate: 7200, tags: ['leaderboard'] }
+);

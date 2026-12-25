@@ -120,6 +120,10 @@ export const translations = {
     incompleteData: 'We are still collecting this history',
     incompleteDataDesc: 'The chart will appear after the next updates',
     watchlist: 'Watchlist',
+    summaryRanked: '{name} is ranked #{rank} in {region} Hearthstone Battlegrounds with {mmr} MMR.',
+    summaryFormer: '{name} is not in the {region} top 500 right now.',
+    summaryPeak: 'Highest recorded rating: {peak} MMR.',
+    nearby: 'Ranked nearby',
   },
   it: {
     leaderboard: "Classifica",
@@ -234,6 +238,10 @@ export const translations = {
     incompleteData: 'Stiamo ancora raccogliendo lo storico',
     incompleteDataDesc: 'Il grafico comparirà dopo i prossimi aggiornamenti',
     watchlist: 'Watchlist',
+    summaryRanked: '{name} è al #{rank} di Hearthstone Battaglia in {region} con {mmr} MMR.',
+    summaryFormer: '{name} al momento non è nella top 500 di {region}.',
+    summaryPeak: 'Punteggio più alto registrato: {peak} MMR.',
+    nearby: 'Vicini in classifica',
   },
 };
 

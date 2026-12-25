@@ -14,7 +14,7 @@ vi.mock('../supabase', () => {
 vi.mock('../snapshots', () => ({ getCurrentPlayers: stored }));
 vi.mock('next/cache', () => ({ unstable_cache: (fn: unknown) => fn }));
 
-import { getLeaderboardPage, getPlayerLiveStats } from '../blizzard';
+import { findPlayer, getLeaderboardPage, getPlayerLiveStats } from '../blizzard';
 
 const player = (accountId: string, rating: number, rank = 1) => ({ accountId, rating, rank, rating_24h: rating - 10 });
 const json = (rows: unknown[]) => ({ ok: true, json: async () => ({ leaderboard: { rows } }) });
@@ -94,7 +94,7 @@ describe('movers, timestamps and player lookup', () => {
   it('reads a player from the database without calling Blizzard', async () => {
     const fetch = vi.fn();
     vi.stubGlobal('fetch', fetch);
-    db.result = { data: [{ region: 'US', accountId: 'Bob_1', rating: 9000, rank: 4 }], error: null };
+    db.result = { data: [{ region: 'US', accountId: 'Bob_1', rating: 9000, rank: 4, in_top: true, updated_at: new Date().toISOString() }], error: null };
     expect(await getPlayerLiveStats('bob_1')).toEqual({ region: 'US', accountid: 'Bob_1', rating: 9000, rank: 4 });
     expect(db.pattern).toBe('bob\\_1'); // "_" is a wildcard for ILIKE
     expect(fetch).not.toHaveBeenCalled();
@@ -105,6 +105,22 @@ describe('movers, timestamps and player lookup', () => {
     db.result = { data: [], error: null };
     expect(await getPlayerLiveStats('P3')).toMatchObject({ accountid: 'p3', rank: 3, region: 'EU' });
     expect(await getPlayerLiveStats('nobody')).toBeNull();
+  });
+
+  it('keeps a former player known, without live stats or a Blizzard call', async () => {
+    const fetch = vi.fn();
+    vi.stubGlobal('fetch', fetch);
+    db.result = { data: [{ region: 'AP', accountId: 'Old', rating: 9000, rank: 4, in_top: false, updated_at: sync }], error: null };
+    expect(await findPlayer('old')).toEqual({ accountid: 'Old', region: 'AP', live: null });
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('tells an unknown name from a database failure', async () => {
+    vi.stubGlobal('fetch', blizzard(1));
+    db.result = { data: [], error: null };
+    expect(await findPlayer('nobody')).toBeNull();
+    db.result = { data: null, error: { message: 'db down' } };
+    await expect(findPlayer('nobody')).rejects.toThrow('db down');
   });
 });
 

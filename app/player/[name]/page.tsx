@@ -1,8 +1,11 @@
 import type { Metadata } from 'next';
-import { getSiteBaseUrl } from '@/lib/home';
-import { getPlayerLiveStats } from '@/lib/blizzard';
+import { notFound, permanentRedirect } from 'next/navigation';
+import { getSiteBaseUrl, homeHref, safeDecode } from '@/lib/home';
+import { findPlayer, getNearbyPlayers } from '@/lib/blizzard';
 import { getPlayerHistory } from '@/lib/playerHistory';
 import { computeStats } from '@/lib/stats';
+import JsonLd, { breadcrumbs } from '@/components/JsonLd';
+import PlayerSummary from '@/components/PlayerSummary';
 import PlayerPageClient from './PlayerPageClient';
 
 // ISR: 2 hours, as often as the sync writes. Crawlers visit ~2,000 of these: keep regenerations rare
@@ -17,84 +20,82 @@ type Props = {
   params: Promise<{ name: string }>;
 };
 
+/** Both the metadata and the page need this; the queries behind it are cached */
+async function loadPlayer(name: string) {
+  const player = await findPlayer(name);
+  if (!player) return null;
+  const history = await getPlayerHistory(player.accountid, player.region);
+  const stats = computeStats(history);
+  const rating = player.live?.rating ?? history.at(-1)?.rating ?? null;
+  return { ...player, history, stats, rating, peak: Math.max(stats.peak, rating ?? 0) };
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const name = decodeURIComponent((await params).name);
+  const player = await loadPlayer(safeDecode((await params).name));
+  if (!player) return {};
 
-  let rating = 0;
-  let rank = '-';
-  let region = 'EU';
+  const { accountid: name, live, region, rating, peak, history } = player;
+  const mmr = rating?.toLocaleString('en-US');
+  const title = live
+    ? `${name} — #${live.rank} ${region} Battlegrounds, ${mmr} MMR`
+    : `${name} — Battlegrounds MMR history`;
+  const description = live
+    ? `${name} is ranked #${live.rank} in ${region} Hearthstone Battlegrounds with ${mmr} MMR. Rating history, peak MMR and Twitch status.`
+    : `Hearthstone Battlegrounds MMR history and peak rating of ${name} (${region}).`;
 
-  try {
-    const live = await getPlayerLiveStats(name);
-    if (live) {
-      rating = live.rating;
-      rank = String(live.rank);
-      region = live.region;
-    }
-  } catch {
-    // Use defaults if fetch fails
-  }
-
-  const title = `${name} — Hearthstone Battlegrounds Stats`;
-  const description = `View MMR history, live ranking, and Twitch status for Hearthstone Battlegrounds player ${name}.`;
-
-  const baseUrl = getSiteBaseUrl();
-  const url = `${baseUrl}/player/${encodeURIComponent(name)}`;
-  const ogImage = `${baseUrl}/api/og/player/${encodeURIComponent(name)}?rating=${rating}&rank=${rank}&region=${region}&peak=${rating}`;
+  const url = `${getSiteBaseUrl()}/player/${encodeURIComponent(name)}`;
+  const query = new URLSearchParams({ rating: String(rating ?? 0), rank: String(live?.rank ?? '-'), region, peak: String(peak) });
+  const image = `${getSiteBaseUrl()}/api/og/player/${encodeURIComponent(name)}?${query}`;
 
   return {
     title,
     description,
-    openGraph: {
-      title,
-      description,
-      url,
-      type: 'profile',
-      images: [{ url: ogImage, width: 1200, height: 630, alt: `${name} MMR Stats` }],
-    },
-    twitter: {
-      title,
-      description,
-      card: 'summary_large_image',
-      images: [ogImage],
-    },
-    alternates: {
-      canonical: url,
-    },
+    openGraph: { title, description, url, type: 'profile', images: [{ url: image, width: 1200, height: 630, alt: `${name} MMR Stats` }] },
+    twitter: { title, description, card: 'summary_large_image', images: [image] },
+    alternates: { canonical: url },
+    // Nothing to show yet or any more: keep it out of the index
+    ...(!live && history.length === 0 && { robots: { index: false, follow: true } }),
   };
 }
 
 export default async function PlayerPage({ params }: Props) {
-  const { name } = await params;
-  const decodedName = decodeURIComponent(name);
+  const decodedName = safeDecode((await params).name);
+  const player = await loadPlayer(decodedName);
+  if (!player) notFound();
 
-  const liveResult = await getPlayerLiveStats(decodedName).catch(() => null);
+  const { accountid, live, region, history, stats, rating, peak } = player;
+  // One URL per player, whatever the capitalisation of the link
+  if (accountid !== decodedName) permanentRedirect(`/player/${encodeURIComponent(accountid)}`);
 
-  const playerRegion = liveResult?.region;
-  const historyResult = await getPlayerHistory(decodedName, playerRegion);
-
-  const historyData = historyResult.map((h) => ({
-    mmr: h.rating,
-    date: new Date(h.created_at).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
-    timestamp: new Date(h.created_at).getTime(),
-    fullDate: h.created_at,
-  }));
-
-  const stats = computeStats(historyResult);
-  const latestSnapshotRating = historyResult.length > 0 ? historyResult[historyResult.length - 1].rating : null;
+  const nearby = live
+    ? (await getNearbyPlayers(region, live.rank).catch(() => [])).filter(p => p.accountId !== accountid)
+    : [];
 
   const initialData = {
-    historyData,
-    liveData: liveResult,
+    historyData: history.map((h) => ({
+      mmr: h.rating,
+      date: new Date(h.created_at).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+      timestamp: new Date(h.created_at).getTime(),
+      fullDate: h.created_at,
+    })),
+    liveData: live,
     stats,
-    latestSnapshotRating,
-    playerRegion,
+    latestSnapshotRating: history.at(-1)?.rating ?? null,
+    playerRegion: region,
   };
 
+  const baseUrl = getSiteBaseUrl();
+
   return (
-    <PlayerPageClient
-      decodedName={decodedName}
-      initialData={initialData}
-    />
+    <>
+      <JsonLd data={breadcrumbs([
+        { name: 'Leaderboard', url: baseUrl },
+        { name: `${region} leaderboard`, url: homeHref(region, 1) === '/' ? baseUrl : `${baseUrl}${homeHref(region, 1)}` },
+        { name: accountid, url: `${baseUrl}/player/${encodeURIComponent(accountid)}` },
+      ])} />
+      <PlayerPageClient decodedName={accountid} initialData={initialData}>
+        <PlayerSummary name={accountid} region={region} rank={live?.rank ?? null} rating={rating} peak={peak} nearby={nearby} />
+      </PlayerPageClient>
+    </>
   );
 }

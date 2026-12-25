@@ -125,3 +125,12 @@ export function buildHomeMetadata({
     },
   };
 }
+
+/** A route param as typed: a lone "%" is a valid player name, not an error */
+export function safeDecode(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
