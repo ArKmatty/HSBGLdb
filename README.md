@@ -6,20 +6,21 @@
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind-v4-06b6d4)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
-Live MMR (Matchmaking Rating) rankings for Hearthstone Battlegrounds players across **EU**, **US**, **AP**, and **CN** regions. Track real-time rating changes, historical trends, Twitch streams, and player performance — all updated automatically every few minutes.
+Live MMR (Matchmaking Rating) rankings for Hearthstone Battlegrounds players across **EU**, **US**, **AP**, and **CN** regions. Track real-time rating changes, historical trends, Twitch streams, and player performance — all synced every 2 hours, with live Blizzard data (cached 10 minutes) for EU, US and AP.
 
 ## ✨ Features
 
 - **Regional Leaderboards** — Browse the top 500 players per region with pagination (EU, US, AP, CN)
 - **Top Movers** — Discover the fastest-climbing players and biggest drops in the last 24 hours
-- **Player Profiles** — MMR history charts, live rank tracking, peak rating, 7-day trends, and match statistics
+- **Player Profiles** — MMR history charts (a short chart and a note when the rating is stable), live rank tracking, peak rating, 7-day trends, and match statistics
 - **Twitch Integration** — See which ranked players are currently streaming with live viewer counts
 - **Player Comparison** — Side-by-side analysis of two players' MMR histories
 - **Watchlist** — Track your favorite players and get quick access from the homepage
 - **Multi-Region Support** — Combined leaderboard view across all competitive regions
 - **i18n** — Automatic English/Italian detection based on browser language
 - **Recent Searches** — Quick access to players you've looked up before
-- **Admin Panel** — Manage social links, player data, and pending submissions
+- **Patch Notes** — Battlegrounds changes, latest one featured, with highlighted dev comments and old/new values
+- **Admin Panel** — Review pending social link submissions
 - **Automated Data Sync** — GitHub Actions cron jobs keep leaderboard and patch notes up to date
 
 ## 🚀 Tech Stack
@@ -30,7 +31,7 @@ Live MMR (Matchmaking Rating) rankings for Hearthstone Battlegrounds players acr
 - **[Tailwind CSS v4](https://tailwindcss.com/)** — Design token-driven styling via CSS custom properties
 
 ### Data & APIs
-- **[Supabase](https://supabase.com/)** — Player history, social mappings, and watchlists
+- **[Supabase](https://supabase.com/)** — Player state, rating history, social links and patch notes (the watchlist stays in the browser)
   - Anon key for client-safe queries (RLS-protected)
   - Service role key for server-only operations (bypasses RLS)
 - **Blizzard API** — Live leaderboard data (separate endpoints for CN: `webapi.blizzard.cn`)
@@ -54,7 +55,7 @@ hearthstone-leaderboard/
 ├── app/                    # Next.js App Router
 │   ├── actions/            # Server Actions ("use server" directive)
 │   ├── admin/              # Admin pages (protected)
-│   ├── api/                # API routes (cron jobs, webhooks)
+│   ├── api/                # API routes (Open Graph images)
 │   ├── compare/            # Player comparison pages
 │   ├── patch-notes/        # Patch notes pages + co-located components
 │   ├── player/             # Player detail pages
@@ -66,18 +67,18 @@ hearthstone-leaderboard/
 │   ├── page.tsx            # Home page (leaderboard)
 │   ├── robots.ts           # robots.txt generator
 │   └── sitemap.ts          # sitemap.xml generator
-├── components/             # React components (17 total)
+├── components/             # React components
 ├── lib/                    # Shared utilities and types
 │   ├── blizzard.ts         # Blizzard API client with caching & retry logic
 │   ├── supabase.ts         # Supabase client configurations (anon + admin)
 │   ├── stats.ts            # MMR statistics and trend calculations
-│   ├── ingest.ts           # Data ingestion from API to database
+│   ├── playerHistory.ts    # Rating history reads
 │   ├── i18n.ts             # Internationalization (EN/IT)
 │   ├── patchNotes.ts       # Patch note reads
 │   ├── types.ts            # Shared TypeScript interfaces
 │   └── __tests__/          # Unit tests
 ├── public/                 # Static assets
-├── scripts/                # Dev-only scripts (excluded from lint)
+├── scripts/                # Sync scripts run by GitHub Actions, plus dev tools
 ├── supabase/               # Database migrations and configuration
 └── .github/workflows/      # GitHub Actions (cron sync, patch notes sync)
 ```
@@ -88,7 +89,7 @@ hearthstone-leaderboard/
 
 - **Node.js 22.22+** (required by the test tools)
 - **npm**
-- A **Supabase** project with configured tables
+- A **Supabase** project with `supabase/migrations/` applied in order
 - **Blizzard API** client credentials
 - **Twitch API** client credentials (optional, for stream status)
 
@@ -177,7 +178,7 @@ Blizzard API ──→ unstable_cache ──→ Server Components
 ```
 
 1. **Blizzard API** data is cached via `unstable_cache` with configurable revalidation times
-2. **Supabase** stores player history, social links, and watchlists
+2. **Supabase** stores players, rating history, social links and patch notes
 3. **Server Components** fetch data with parallel `Promise.all` calls for optimal performance
 4. **Server Actions** handle mutations with `revalidatePath()` for cache invalidation
 5. **Client Components** receive data as props and manage interactivity via React hooks
@@ -186,17 +187,17 @@ Blizzard API ──→ unstable_cache ──→ Server Components
 
 | Data Type | Duration | Method |
 |-----------|----------|--------|
-| Leaderboard | 180s (3 min) | `unstable_cache` with `tags: ['leaderboard']` |
-| Player live stats | 120s (2 min) | `unstable_cache` with `tags: ['player-live']` |
-| Top movers/fallers | 1800s (30 min) | Computed stats (change slowly) |
-| External API calls | 60–120s | `fetch` with `{ next: { revalidate } }` |
-| Retry logic | Exponential backoff | 300ms → 600ms → 1200ms (3 attempts max) |
+| Leaderboard and Blizzard API | 600s | `unstable_cache` (`leaderboard` tag) and `fetch` revalidate |
+| Player history | 600s | `unstable_cache` (`player-history` tag) |
+| Patch notes | 3600s | `unstable_cache` (`patch-notes` tag) |
+| Twitch | 60s to 1h | `fetch` revalidate and `unstable_cache` |
+| Retry logic | Exponential backoff | up to 3 attempts, starting at 300ms |
 
 ### Error Handling
 
 - Server actions return typed envelopes: `{ success: boolean; data?: T; error?: string }`
 - Never throw errors to client from server actions
-- `try/catch` around all external API calls with contextual logging (`[Blizzard]`, `[Supabase]`, `[Ingest]`)
+- `try/catch` around all external API calls with contextual logging (e.g. `[PatchNotes]`, `[Supabase]`)
 - Graceful degradation: return empty arrays/objects on failure
 - Error boundaries at page level (`error.tsx`, `global-error.tsx`)
 
@@ -210,9 +211,9 @@ Blizzard API ──→ unstable_cache ──→ Server Components
 
 - Dictionary-based translations in `lib/i18n.ts`
 - `Locale = 'en' | 'it'`
-- Server-side detection via `Accept-Language` header
+- Server render is always `en`; the browser locale is applied after hydration
 - Client-side detection via `navigator.language`
-- Components receive `locale: Locale` prop; access via `const t = translations[locale]`
+- Client components use `useLocale()` / `useTranslations()` from `lib/locale.tsx`
 
 ## 🔒 Security
 
@@ -269,7 +270,7 @@ Deployed on **[Vercel](https://vercel.com)**. Pushes to `main` branch trigger au
 | Type | Convention | Example |
 |------|------------|---------|
 | Components | PascalCase | `LeaderboardTable`, `TopMoversWidget` |
-| Functions/utilities | camelCase with verb prefixes | `getLeaderboard`, `backgroundIngest` |
+| Functions/utilities | camelCase with verb prefixes | `getLeaderboardPage`, `computeStats` |
 | Server actions | camelCase verbs | `getPlayerHistory`, `getTwitchStatusForPlayer` |
 | Constants | UPPER_SNAKE_CASE | `REVALIDATE_SECONDS`, `CACHE_LEADERBOARD_SECONDS` |
 | CSS variables | kebab-case with namespace | `--bg-base`, `--text-primary` |

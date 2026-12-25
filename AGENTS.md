@@ -35,6 +35,8 @@ npx vitest path/to/test.test.ts  # Run a single test file
 - **Path aliases**: `@/*` maps to project root (configured in `tsconfig.json`).
 - **Styling**: CSS design tokens in `app/globals.css` + Tailwind CSS v4 via PostCSS.
 - **i18n**: `lib/i18n.ts` for internationalization (`Locale = 'en' | 'it'`).
+- **Patch text**: `components/PatchBlocks.tsx` boxes "Dev Comment" paragraphs, titles the card a list refers to and labels `Old:`/`New:` items.
+- **Player chart**: when the drawn points are all equal, `PlayerPageClient` shortens the chart and shows a "stable" note.
 - **Charts**: `recharts` for data visualization; `lucide-react` for icons.
 - **Analytics**: `@vercel/analytics` for usage tracking.
 - **Font**: `Inter` via `next/font/google` with `display: 'swap'`.
@@ -44,6 +46,10 @@ npx vitest path/to/test.test.ts  # Run a single test file
 
 ### Styling
 - **CSS classes in `app/globals.css`** for hover, focus, responsive and theme styles; inline `style={{ ... }}` is fine for one-off layout. No Tailwind utility classes in components (exception: layout-level classes in `layout.tsx`).
+- Page containers use `--page-width` (nav, footer, leaderboard, player, patch notes); the patch article is narrower (`.article`).
+- UI language: sentence case (no uppercase tracked labels), weights up to 600, no decorative gradients or hover lifts.
+- Missing or unchanged values show `—`, not `0`.
+- Publication dates use `ShortDate` (`components/Translated.tsx`), which follows the locale.
 - All colors reference CSS custom properties (`--bg-base`, `--accent`, `--text-primary`, etc.) — never hardcode hex values. Exception: `global-error.tsx` hardcodes hex since it renders before CSS loads.
 - Hover and focus effects in CSS, never by mutating `style` from `onMouseEnter`/`onFocus`. A property that changes on hover must live in the class, not inline (inline wins).
 

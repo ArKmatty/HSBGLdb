@@ -47,7 +47,9 @@ Le variabili "Solo Vercel" non sono state controllate.
 
 ## Da fare
 
-- [ ] Rework di UI e logiche.
+- [x] Rework di UI e logiche (25 dicembre: classifica, patch notes, profilo, dettaglio patch).
+- [ ] Controllare il sito pubblicato dopo l'ultimo deploy.
+- [ ] Grafico a 7 giorni: "Today" e "Yesterday" non sono tradotti (`lib/chartUtils.ts`).
 - [ ] Patch notes rifatte: lanciare il workflow "Data Sync" a mano e controllare il tab Patch (migrazione 002 già applicata).
 - [ ] Reinviare la sitemap in Search Console.
 - [ ] Aggiornare `README.md`, che descrive ancora parti rimosse (es. `lib/ingest.ts`).
