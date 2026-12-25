@@ -73,3 +73,39 @@ export async function getPlayerLive(name: string) {
     return { success: false, error: "Live data unavailable" };
   }
 }
+
+export interface WatchedStats {
+  name: string;
+  rating: number;
+  delta: number | null;
+  region: string;
+}
+
+/** Last-sync rating, 24h change and region of the watched players that are still in a top 500. */
+export async function getWatchlistStats(names: string[]): Promise<{ success: boolean; data?: WatchedStats[]; error?: string }> {
+  const valid = Array.isArray(names) ? names.filter(n => typeof n === 'string' && n.length <= 64).slice(0, 50) : [];
+  if (!valid.length) return { success: true, data: [] };
+
+  try {
+    const { data, error } = await supabaseAdmin
+      .from('players')
+      .select('accountId, rating, rating_24h, region')
+      .in('accountId', valid)
+      .eq('in_top', true)
+      .gte('updated_at', new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString())
+      .order('rating', { ascending: false });
+    if (error) throw new Error(error.message);
+
+    // Highest rating first, so the first row of a name wins across regions
+    const best = new Map<string, WatchedStats>();
+    for (const p of data || []) {
+      if (!best.has(p.accountId)) {
+        best.set(p.accountId, { name: p.accountId, rating: p.rating, delta: p.rating_24h == null ? null : p.rating - p.rating_24h, region: p.region });
+      }
+    }
+    return { success: true, data: Array.from(best.values()) };
+  } catch (error) {
+    console.error('[Watchlist] Stats query failed:', error);
+    return { success: false, error: 'Stats unavailable' };
+  }
+}

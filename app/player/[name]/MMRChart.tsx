@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { XAxis, YAxis, Tooltip, ResponsiveContainer, AreaChart, Area } from 'recharts';
 import { pointsInRange } from '@/lib/stats';
 import { ChartSkeleton } from '@/components/Skeleton';
+import { useTranslations } from '@/lib/locale';
 import { type TimeRange, formatXAxisDate, formatTooltipDate, RANGE_MS } from '@/lib/chartUtils';
 
 interface HistoryPoint {
@@ -23,6 +24,7 @@ interface MMRChartProps {
 
 export default function MMRChart({ historyData, timeRange, locale, loadingHistory }: MMRChartProps) {
   const [currentTime] = useState(() => Date.now());
+  const t = useTranslations();
 
   const chartData = useMemo(() => {
     const cutoff = timeRange === 'all' ? 0 : currentTime - RANGE_MS[timeRange];
@@ -51,7 +53,7 @@ export default function MMRChart({ historyData, timeRange, locale, loadingHistor
   if (chartData.length <= 1) {
     return (
       <div style={{ height: 'clamp(250px, 45vw, 400px)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <p style={{ color: 'var(--text-muted)', fontSize: 12 }}>Not enough data to display chart</p>
+        <p style={{ color: 'var(--text-muted)', fontSize: 12 }}>{t.notEnoughChart}</p>
       </div>
     );
   }
@@ -66,7 +68,7 @@ export default function MMRChart({ historyData, timeRange, locale, loadingHistor
             scale="time"
             domain={['dataMin', 'dataMax']}
             stroke="var(--text-muted)"
-            fontSize={10}
+            fontSize={11}
             tickLine={false}
             axisLine={false}
             dy={10}
@@ -77,7 +79,7 @@ export default function MMRChart({ historyData, timeRange, locale, loadingHistor
           <YAxis
             domain={['dataMin - 150', 'dataMax + 150']}
             stroke="var(--text-muted)"
-            fontSize={10}
+            fontSize={11}
             tickLine={false}
             axisLine={false}
             dx={-8}

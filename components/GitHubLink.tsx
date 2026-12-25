@@ -1,14 +1,17 @@
 "use client";
+import { useTranslations } from '@/lib/locale';
 
 import Link from 'next/link';
 
 export default function GitHubLink() {
+  const t = useTranslations();
   return (
     <Link
+      className="github-link"
       href="https://github.com/ArKmatty/HSBGLdb"
       target="_blank"
       rel="noopener noreferrer"
-      aria-label="View source on GitHub"
+      aria-label={t.github}
       style={{
         position: 'fixed',
         bottom: 16,
@@ -21,22 +24,6 @@ export default function GitHubLink() {
         height: 40,
         borderRadius: '50%',
         background: 'var(--bg-surface)',
-        border: '1px solid var(--border-dim)',
-        color: 'var(--text-secondary)',
-        boxShadow: 'var(--shadow-md)',
-        transition: 'color 150ms, border-color 150ms, box-shadow 150ms, transform 150ms',
-      }}
-      onMouseEnter={e => {
-        e.currentTarget.style.color = 'var(--accent)';
-        e.currentTarget.style.borderColor = 'var(--accent)';
-        e.currentTarget.style.boxShadow = 'var(--shadow-lg)';
-        e.currentTarget.style.transform = 'scale(1.1)';
-      }}
-      onMouseLeave={e => {
-        e.currentTarget.style.color = 'var(--text-secondary)';
-        e.currentTarget.style.borderColor = 'var(--border-dim)';
-        e.currentTarget.style.boxShadow = 'var(--shadow-md)';
-        e.currentTarget.style.transform = 'scale(1)';
       }}
     >
       <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor">

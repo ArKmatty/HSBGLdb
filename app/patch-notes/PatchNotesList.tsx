@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { ScrollText } from 'lucide-react';
+import { useTranslations } from '@/lib/locale';
 import type { PatchNoteSummary } from '@/lib/patchNotes';
 
 interface PatchNotesListProps {
@@ -9,6 +10,7 @@ interface PatchNotesListProps {
 }
 
 export default function PatchNotesList({ patchNotes }: PatchNotesListProps) {
+  const t = useTranslations();
   if (!patchNotes || patchNotes.length === 0) {
     return (
       <div style={{
@@ -23,10 +25,10 @@ export default function PatchNotesList({ patchNotes }: PatchNotesListProps) {
       }}>
         <ScrollText size={32} style={{ opacity: 0.4, marginBottom: 4 }} />
         <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-secondary)' }}>
-          No patch notes available yet
+          {t.noPatches}
         </span>
         <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-          Patch notes will appear here once available
+          {t.noPatchesDesc}
         </span>
       </div>
     );
@@ -42,24 +44,14 @@ export default function PatchNotesList({ patchNotes }: PatchNotesListProps) {
         <Link
           key={patch.id}
           href={`/patch-notes/${patch.id}`}
-          className="animate-fade-in"
+          className="animate-fade-in patch-card"
           style={{
             display: 'block',
             background: 'var(--bg-surface)',
             borderRadius: 12,
-            border: '1px solid var(--border-dim)',
             overflow: 'hidden',
             textDecoration: 'none',
-            transition: 'box-shadow 200ms, transform 200ms',
             animationDelay: `${idx * 0.05}s`,
-          }}
-          onMouseEnter={e => {
-            e.currentTarget.style.boxShadow = '0 8px 24px rgba(0,0,0,0.3)';
-            e.currentTarget.style.transform = 'translateY(-2px)';
-          }}
-          onMouseLeave={e => {
-            e.currentTarget.style.boxShadow = 'none';
-            e.currentTarget.style.transform = 'translateY(0)';
           }}
         >
           <div style={{
@@ -91,8 +83,8 @@ export default function PatchNotesList({ patchNotes }: PatchNotesListProps) {
               top: 12,
               left: 12,
               background: 'var(--accent)',
-              color: '#000',
-              fontSize: 10,
+              color: 'var(--on-accent)',
+              fontSize: 11,
               fontWeight: 700,
               padding: '3px 8px',
               borderRadius: 4,

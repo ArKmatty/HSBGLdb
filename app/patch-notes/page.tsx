@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { getSiteBaseUrl } from '@/lib/home';
 import { getPatchNotes } from '@/lib/patchNotes';
 import PatchNotesList from './PatchNotesList';
+import T from '@/components/Translated';
 
 export async function generateMetadata(): Promise<Metadata> {
   const baseUrl = getSiteBaseUrl();
@@ -33,7 +34,7 @@ export default async function PatchNotesPage() {
   const patchNotes = await getPatchNotes();
 
   return (
-    <main style={{ minHeight: '100dvh', background: 'var(--bg-base)' }}>
+    <div style={{ minHeight: '100dvh', background: 'var(--bg-base)' }}>
       <div style={{
         position: 'relative',
         borderBottom: '1px solid var(--border-dim)',
@@ -50,17 +51,6 @@ export default async function PatchNotesPage() {
         }} />
 
         <div style={{ maxWidth: 880, margin: '0 auto', padding: '24px 20px 0' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24 }}>
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
-              <span style={{ fontSize: 15, fontWeight: 800, color: 'var(--accent)', letterSpacing: '-0.02em' }}>
-                HS
-              </span>
-              <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
-                Leaderboard
-              </span>
-            </div>
-          </div>
-
           <div style={{ marginBottom: 20 }}>
             <h1 style={{
               fontSize: 'clamp(22px, 4vw, 32px)',
@@ -70,10 +60,10 @@ export default async function PatchNotesPage() {
               margin: '0 0 4px',
               lineHeight: 1.2,
             }}>
-            Battlegrounds Patch Notes
+              <T k="patchTitle" />
             </h1>
             <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: 0, fontWeight: 400 }}>
-              Latest updates and changes from Hearthstone
+              <T k="patchSub" />
             </p>
           </div>
         </div>
@@ -82,6 +72,6 @@ export default async function PatchNotesPage() {
       <div style={{ maxWidth: 880, margin: '0 auto', padding: '24px 20px 64px' }}>
         <PatchNotesList patchNotes={patchNotes} />
       </div>
-    </main>
+    </div>
   );
 }

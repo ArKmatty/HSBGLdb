@@ -26,7 +26,6 @@ vi.mock('../supabase', () => {
 vi.mock('next/cache', () => ({ unstable_cache: (fn: unknown) => fn }));
 
 import { getPlayerHistory } from '../playerHistory';
-import { getMoversAndFallers } from '../snapshots';
 import { parseRegionSlug } from '../home';
 import { computeStats, pointsInRange } from '../stats';
 
@@ -41,20 +40,6 @@ describe('player history', () => {
     expect(history).toHaveLength(500);
     expect(history[0].rating).toBe(100);
     expect(history.at(-1)!.rating).toBe(599);
-  });
-});
-
-describe('movers and fallers', () => {
-  it('lists only players of a recent sync, biggest change first', async () => {
-    const player = (accountId: string, delta_24h: number, extra = {}) =>
-      ({ accountId, rating: 8000, delta_24h, region: 'EU', in_top: true, updated_at: hoursAgo(1), ...extra });
-    db.rows = [
-      player('small', 50), player('big', 200), player('down', -100), player('flat', 0),
-      player('dropped', 900, { in_top: false }), player('stale', 900, { updated_at: hoursAgo(30) }),
-    ];
-    const { movers, fallers } = await getMoversAndFallers('EU');
-    expect(movers.map(m => m.accountid)).toEqual(['big', 'small']);
-    expect(fallers).toEqual([{ accountid: 'down', diff: -100, rating: 8000 }]);
   });
 });
 

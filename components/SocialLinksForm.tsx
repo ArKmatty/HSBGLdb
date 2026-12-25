@@ -4,6 +4,7 @@ import { useState } from "react";
 import { X, Plus, Check, AlertCircle, Loader2 } from "lucide-react";
 import { submitSocialLink } from "@/app/actions/socials";
 import { useFocusTrap } from "@/lib/useFocusTrap";
+import { useTranslations } from "@/lib/locale";
 
 const PLATFORMS = [
   { key: "twitch", label: "Twitch", prefix: "twitch.tv/" },
@@ -20,6 +21,7 @@ export default function SocialLinksForm({ playerName }: { playerName: string }) 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const trapRef = useFocusTrap(open);
+  const t = useTranslations();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -31,7 +33,7 @@ export default function SocialLinksForm({ playerName }: { playerName: string }) 
     if (result.success) {
       setSubmitted(true);
     } else {
-      setError(result.error || "Something went wrong.");
+      setError(result.error || t.wentWrong);
     }
 
     setLoading(false);
@@ -49,6 +51,7 @@ export default function SocialLinksForm({ playerName }: { playerName: string }) 
   return (
     <>
       <button
+        className="btn-ghost"
         onClick={() => setOpen(true)}
         style={{
           display: "inline-flex",
@@ -56,25 +59,13 @@ export default function SocialLinksForm({ playerName }: { playerName: string }) 
           gap: 6,
           padding: "6px 12px",
           borderRadius: 6,
-          border: "1px solid var(--border-dim)",
-          background: "transparent",
-          color: "var(--text-muted)",
           fontSize: 12,
           fontWeight: 500,
           cursor: "pointer",
-          transition: "all 150ms",
-        }}
-        onMouseEnter={e => {
-          e.currentTarget.style.borderColor = "var(--border-mid)";
-          e.currentTarget.style.color = "var(--text-primary)";
-        }}
-        onMouseLeave={e => {
-          e.currentTarget.style.borderColor = "var(--border-dim)";
-          e.currentTarget.style.color = "var(--text-muted)";
         }}
       >
         <Plus size={14} />
-        Add social
+        {t.addSocial}
       </button>
 
       {open && (
@@ -109,11 +100,11 @@ export default function SocialLinksForm({ playerName }: { playerName: string }) 
           >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
               <h3 id="social-modal-title" style={{ margin: 0, fontSize: 16, fontWeight: 700, color: "var(--text-primary)" }}>
-                Add social link
+                {t.addSocialTitle}
               </h3>
               <button
                 onClick={reset}
-                aria-label="Close form"
+                aria-label={t.closeForm}
                 style={{
                   padding: 6,
                   borderRadius: 6,
@@ -132,8 +123,8 @@ export default function SocialLinksForm({ playerName }: { playerName: string }) 
               <div style={{ textAlign: "center", padding: "20px 0" }}>
                 <div style={{
                   width: 48, height: 48, borderRadius: 12,
-                  background: "rgba(52,211,153,0.1)",
-                  border: "1px solid rgba(52,211,153,0.2)",
+                  background: "var(--bg-elevated)",
+                  border: "1px solid var(--green)",
                   display: "flex", alignItems: "center", justifyContent: "center",
                   margin: "0 auto 16px",
                   color: "var(--green)",
@@ -141,10 +132,10 @@ export default function SocialLinksForm({ playerName }: { playerName: string }) 
                   <Check size={24} />
                 </div>
                 <p style={{ fontSize: 14, fontWeight: 600, color: "var(--text-primary)", marginBottom: 8 }}>
-                  Link submitted!
+                  {t.submitted}
                 </p>
                 <p style={{ fontSize: 12, color: "var(--text-muted)", marginBottom: 20 }}>
-                  It will appear on the profile once approved.
+                  {t.submittedDesc}
                 </p>
                 <button
                   onClick={reset}
@@ -159,16 +150,16 @@ export default function SocialLinksForm({ playerName }: { playerName: string }) 
                     cursor: "pointer",
                   }}
                 >
-                  Done
+                  {t.done}
                 </button>
               </div>
             ) : (
               <form onSubmit={handleSubmit}>
                 <div style={{ marginBottom: 16 }}>
                   <label htmlFor="platform-select" style={{ display: "block", fontSize: 11, fontWeight: 600, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 6 }}>
-                    Platform
+                    {t.platform}
                   </label>
-                  <div role="radiogroup" aria-label="Platform selection" style={{ display: "flex", gap: 6 }}>
+                  <div role="radiogroup" aria-label={t.platform} style={{ display: "flex", gap: 6 }}>
                     {PLATFORMS.map(p => (
                       <button
                         key={p.key}
@@ -198,7 +189,7 @@ export default function SocialLinksForm({ playerName }: { playerName: string }) 
 
                 <div style={{ marginBottom: 20 }}>
                   <label htmlFor="username-input" style={{ display: "block", fontSize: 11, fontWeight: 600, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 6 }}>
-                    Username
+                    {t.username}
                   </label>
                   <div style={{
                     display: "flex",
@@ -279,7 +270,7 @@ export default function SocialLinksForm({ playerName }: { playerName: string }) 
                   }}
                 >
                   {loading && <Loader2 size={16} className="animate-spin" />}
-                  {loading ? "Submitting..." : "Submit link"}
+                  {loading ? t.submitting : t.submit}
                 </button>
               </form>
             )}

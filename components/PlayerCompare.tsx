@@ -3,22 +3,22 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { GitCompare, X, Search, Loader2 } from 'lucide-react';
-import { searchPlayers } from '@/app/actions/player';
 import { useFocusTrap } from '@/lib/useFocusTrap';
-import { useDebouncedSearch } from '@/lib/useDebouncedSearch';
+import { usePlayerSearch } from '@/lib/usePlayerSearch';
+import { useTranslations } from '@/lib/locale';
 
 export default function PlayerCompare({ currentName }: { currentName: string }) {
   const router = useRouter();
+  const t = useTranslations();
   const [open, setOpen] = useState(false);
   const [compareName, setCompareName] = useState('');
   const [loading, setLoading] = useState(false);
-  const [searching, setSearching] = useState(false);
-  const [suggestions, setSuggestions] = useState<Array<{ accountId: string; rating: number }>>([]);
+  const { suggestions: matches, searching } = usePlayerSearch(compareName);
+  const suggestions = matches.filter(p => p.accountId.toLowerCase() !== currentName.toLowerCase());
   const [error, setError] = useState<string | null>(null);
   const [activeSuggestionIndex, setActiveSuggestionIndex] = useState(-1);
   const inputRef = useRef<HTMLInputElement>(null);
   const trapRef = useFocusTrap(open);
-  const { debouncedSearch, cancelDebounce } = useDebouncedSearch(200);
 
   useEffect(() => {
     if (open && inputRef.current) {
@@ -26,35 +26,11 @@ export default function PlayerCompare({ currentName }: { currentName: string }) 
     }
   }, [open]);
 
-  const handleSearch = useCallback(async (query: string) => {
-    if (query.length < 3) {
-      setSuggestions([]);
-      setActiveSuggestionIndex(-1);
-      return;
-    }
-    setSearching(true);
-    try {
-      const response = await searchPlayers(query);
-      if (response.success) {
-        setSuggestions(response.players.filter(p => p.accountId.toLowerCase() !== currentName.toLowerCase()));
-      } else {
-        setSuggestions([]);
-      }
-      setActiveSuggestionIndex(-1);
-    } catch {
-      setSuggestions([]);
-    } finally {
-      setSearching(false);
-    }
-  }, [currentName]);
-
   const handleChange = useCallback((value: string) => {
     setCompareName(value);
     setError(null);
-    debouncedSearch(async () => {
-      await handleSearch(value);
-    });
-  }, [handleSearch, debouncedSearch]);
+    setActiveSuggestionIndex(-1);
+  }, []);
 
   const handleCompare = useCallback(async (name?: string) => {
     const target = name || compareName.trim();
@@ -65,21 +41,19 @@ export default function PlayerCompare({ currentName }: { currentName: string }) 
 
   const handleSelectSuggestion = useCallback((player: { accountId: string; rating: number }) => {
     setCompareName(player.accountId);
-    setSuggestions([]);
     handleCompare(player.accountId);
   }, [handleCompare]);
 
   const handleClose = useCallback(() => {
     setOpen(false);
     setCompareName('');
-    setSuggestions([]);
     setError(null);
-    cancelDebounce();
-  }, [cancelDebounce]);
+  }, []);
 
   if (!open) {
     return (
       <button
+        className="btn-ghost"
         onClick={() => setOpen(true)}
         style={{
           display: 'inline-flex',
@@ -87,25 +61,13 @@ export default function PlayerCompare({ currentName }: { currentName: string }) 
           gap: 6,
           padding: '6px 12px',
           borderRadius: 6,
-          border: '1px solid var(--border-dim)',
-          background: 'transparent',
-          color: 'var(--text-muted)',
           fontSize: 12,
           fontWeight: 500,
           cursor: 'pointer',
-          transition: 'all 150ms',
-        }}
-        onMouseEnter={e => {
-          e.currentTarget.style.borderColor = 'var(--border-mid)';
-          e.currentTarget.style.color = 'var(--text-primary)';
-        }}
-        onMouseLeave={e => {
-          e.currentTarget.style.borderColor = 'var(--border-dim)';
-          e.currentTarget.style.color = 'var(--text-muted)';
         }}
       >
         <GitCompare size={14} />
-        Compare
+        {t.compare}
       </button>
     );
   }
@@ -142,11 +104,11 @@ export default function PlayerCompare({ currentName }: { currentName: string }) 
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
           <h3 id="compare-modal-title" style={{ margin: 0, fontSize: 16, fontWeight: 700, color: 'var(--text-primary)' }}>
-            Compare players
+            {t.comparePlayers}
           </h3>
           <button
             onClick={handleClose}
-            aria-label="Close comparison"
+            aria-label={t.closeCompare}
             style={{
               padding: 6,
               borderRadius: 6,
@@ -205,7 +167,8 @@ export default function PlayerCompare({ currentName }: { currentName: string }) 
                   }
                 }
               }}
-              placeholder="Enter player name..."
+              placeholder={t.enterName}
+              aria-label={t.enterName}
               role="combobox"
               aria-expanded={suggestions.length > 0}
               aria-controls="compare-suggestions-listbox"
@@ -231,7 +194,7 @@ export default function PlayerCompare({ currentName }: { currentName: string }) 
           <div
             id="compare-suggestions-listbox"
             role="listbox"
-            aria-label="Player suggestions"
+            aria-label={t.searchPlayers}
             style={{
               marginBottom: 16,
               maxHeight: 200,
@@ -250,11 +213,12 @@ export default function PlayerCompare({ currentName }: { currentName: string }) 
                 color: 'var(--text-muted)',
               }}>
                 <Loader2 size={14} className="animate-spin" />
-                Searching...
+                {t.searching}
               </div>
             ) : (
               suggestions.map((player, idx) => (
                 <button
+                  className="suggestion"
                   key={player.accountId}
                   id={`compare-suggestion-${idx}`}
                   role="option"
@@ -263,7 +227,6 @@ export default function PlayerCompare({ currentName }: { currentName: string }) 
                   style={{
                     width: '100%',
                     padding: '8px 12px',
-                    background: idx === activeSuggestionIndex ? 'var(--bg-elevated)' : 'transparent',
                     border: 'none',
                     borderBottom: '1px solid var(--border-dim)',
                     color: 'var(--text-secondary)',
@@ -274,10 +237,7 @@ export default function PlayerCompare({ currentName }: { currentName: string }) 
                     display: 'flex',
                     alignItems: 'center',
                     gap: 8,
-                    transition: 'background 150ms',
                   }}
-                  onMouseEnter={e => (e.currentTarget.style.background = 'var(--bg-elevated)')}
-                  onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
                 >
                   <Search size={12} color="var(--text-muted)" />
                   {player.accountId}

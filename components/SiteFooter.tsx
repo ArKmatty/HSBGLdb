@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import Image from 'next/image';
+import T from './Translated';
 
 export default function SiteFooter() {
   return (
@@ -25,7 +26,7 @@ export default function SiteFooter() {
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
              <Image src="/logo.png" alt="Hearthstone Battlegrounds Leaderboard" width={20} height={20} style={{ objectFit: 'contain', background: 'var(--bg-surface)', borderRadius: 4 }} />
             <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
-              Data from Blizzard Entertainment API. Not affiliated with or endorsed by Blizzard Entertainment.
+              <T k="disclaimer" />
             </span>
           </div>
          <div style={{ display: 'flex', gap: 16, fontSize: 12 }}>

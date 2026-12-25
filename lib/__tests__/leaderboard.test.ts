@@ -1,11 +1,19 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
-const { stored } = vi.hoisted(() => ({ stored: vi.fn() }));
-vi.mock('../supabase', () => ({ supabaseAdmin: {} }));
+const { stored, db } = vi.hoisted(() => ({ stored: vi.fn(), db: { pattern: '', result: {} as object } }));
+// Every builder method chains; awaiting the chain answers db.result
+vi.mock('../supabase', () => {
+  const q: object = new Proxy({}, {
+    get: (_, key) => key === 'then'
+      ? (ok: (v: unknown) => unknown) => ok(db.result)
+      : (...args: string[]) => { if (key === 'ilike') db.pattern = args[1]; return q; },
+  });
+  return { supabaseAdmin: { from: () => q } };
+});
 vi.mock('../snapshots', () => ({ getCurrentPlayers: stored }));
 vi.mock('next/cache', () => ({ unstable_cache: (fn: unknown) => fn }));
 
-import { getLeaderboardPage } from '../blizzard';
+import { getLeaderboardPage, getPlayerLiveStats } from '../blizzard';
 
 const player = (accountId: string, rating: number, rank = 1) => ({ accountId, rating, rank, rating_24h: rating - 10 });
 const json = (rows: unknown[]) => ({ ok: true, json: async () => ({ leaderboard: { rows } }) });
@@ -52,5 +60,49 @@ describe('leaderboard pages', () => {
     await expect(getLeaderboardPage(['EU'], 1)).rejects.toThrow();
     stored.mockRejectedValue(new Error('db down'));
     await expect(getLeaderboardPage(['CN'], 1)).rejects.toThrow();
+  });
+});
+
+describe('movers, timestamps and player lookup', () => {
+  const sync = '2026-12-25T00:00:00.000Z';
+
+  it('takes movers and fallers of every region from the same rows as the table', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('down'); }));
+    stored.mockImplementation(async (region: string) => [
+      { accountId: `${region}up`, rating: 9000, rank: 1, rating_24h: region === 'US' ? 8000 : 8900, updated_at: sync },
+      { accountId: `${region}down`, rating: 8000, rank: 2, rating_24h: 8050, updated_at: sync },
+    ]);
+    const { movers, fallers, syncedAt } = await getLeaderboardPage(['EU', 'US'], 1);
+    expect(movers).toEqual([
+      { accountid: 'USup', rating: 9000, region: 'US', diff: 1000 },
+      { accountid: 'EUup', rating: 9000, region: 'EU', diff: 100 },
+    ]);
+    expect(fallers.map(f => f.diff)).toEqual([-50, -50]);
+    expect(syncedAt).toBe(Date.parse(sync));
+  });
+
+  it('dates live ratings at fetch time, not at the last sync', async () => {
+    vi.stubGlobal('fetch', blizzard(1));
+    stored.mockResolvedValue([{ ...player('p1', 100), updated_at: sync }]);
+    const before = Date.now();
+    const { updatedAt, syncedAt } = await getLeaderboardPage(['EU'], 1);
+    expect(updatedAt).toBeGreaterThanOrEqual(before);
+    expect(syncedAt).toBe(Date.parse(sync));
+  });
+
+  it('reads a player from the database without calling Blizzard', async () => {
+    const fetch = vi.fn();
+    vi.stubGlobal('fetch', fetch);
+    db.result = { data: [{ region: 'US', accountId: 'Bob_1', rating: 9000, rank: 4 }], error: null };
+    expect(await getPlayerLiveStats('bob_1')).toEqual({ region: 'US', accountid: 'Bob_1', rating: 9000, rank: 4 });
+    expect(db.pattern).toBe('bob\\_1'); // "_" is a wildcard for ILIKE
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('asks Blizzard only for a player the database lacks', async () => {
+    vi.stubGlobal('fetch', blizzard(1));
+    db.result = { data: [], error: null };
+    expect(await getPlayerLiveStats('P3')).toMatchObject({ accountid: 'p3', rank: 3, region: 'EU' });
+    expect(await getPlayerLiveStats('nobody')).toBeNull();
   });
 });

@@ -26,7 +26,7 @@ interface PlayerData {
   error: string | null;
 }
 
-const COLORS = ['#e8a838', '#a78bfa'];
+const COLORS = ['var(--accent)', 'var(--purple)'];
 
 export default function ComparePage() {
   const { player1, player2 } = useParams();
@@ -74,7 +74,7 @@ export default function ComparePage() {
       const stats = computeStats(formatted);
       setPlayers(prev => prev.map((p, i) => i === index ? { ...p, history: formatted, stats, loading: false } : p) as [PlayerData, PlayerData]);
     } catch {
-      setPlayers(prev => prev.map((p, i) => i === index ? { ...p, loading: false, error: 'Network error' } : p) as [PlayerData, PlayerData]);
+      setPlayers(prev => prev.map((p, i) => i === index ? { ...p, loading: false, error: 'network' } : p) as [PlayerData, PlayerData]);
     }
   }, [player1, player2, locale]);
 
@@ -116,7 +116,7 @@ export default function ComparePage() {
   const hasError = players[0].error || players[1].error;
 
   return (
-    <main style={{ minHeight: '100dvh', background: 'var(--bg-base)' }}>
+    <div style={{ minHeight: '100dvh', background: 'var(--bg-base)' }}>
       <div style={{
         position: 'fixed', top: 0, left: 0, right: 0, height: 1,
         background: 'linear-gradient(90deg, transparent, var(--accent), transparent)', zIndex: 100,
@@ -124,14 +124,12 @@ export default function ComparePage() {
 
       <div style={{ maxWidth: 880, margin: '0 auto', padding: '20px 20px 64px' }}>
         <Link
+          className="link-muted"
           href={`/player/${encodeURIComponent(players[0].name)}`}
           style={{
             display: 'inline-flex', alignItems: 'center', gap: 4,
-            padding: '10px 4px', fontSize: 13, fontWeight: 500,
-            color: 'var(--text-muted)', marginBottom: 24, transition: 'color 150ms',
+            padding: '10px 4px', fontSize: 13, fontWeight: 500, marginBottom: 24,
           }}
-          onMouseEnter={e => (e.currentTarget.style.color = 'var(--text-primary)')}
-          onMouseLeave={e => (e.currentTarget.style.color = 'var(--text-muted)')}
         >
           <ChevronLeft size={16} />
           {t.backToLeaderboard}
@@ -148,18 +146,18 @@ export default function ComparePage() {
             <h1 style={{ fontSize: 'clamp(18px, 4vw, 28px)', fontWeight: 800, color: 'var(--text-primary)', margin: 0, letterSpacing: '-0.03em' }}>
               {players[0].name} <span style={{ color: 'var(--text-muted)', fontWeight: 400 }}>vs</span> {players[1].name}
             </h1>
-            <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: '2px 0 0' }}>MMR History Comparison</p>
+            <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: '2px 0 0' }}>{t.comparisonSub}</p>
           </div>
         </div>
 
         {hasError && (
           <div style={{
-            marginBottom: 24, padding: '12px 16px', background: 'rgba(248,113,113,0.08)',
-            border: '1px solid rgba(248,113,113,0.15)', borderRadius: 8,
+            marginBottom: 24, padding: '12px 16px', background: 'var(--bg-surface)',
+            border: '1px solid var(--red)', borderRadius: 8,
             display: 'flex', alignItems: 'center', gap: 8, color: 'var(--red)', fontSize: 13, fontWeight: 500,
           }}>
             <AlertCircle size={16} />
-            {hasError}
+            {t.networkError}
           </div>
         )}
 
@@ -167,7 +165,7 @@ export default function ComparePage() {
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 28 }}>
           {players.map((p, idx) => (
             <div key={p.name} style={{
-              padding: 16, background: 'var(--bg-surface)', border: `1px solid ${COLORS[idx]}30`,
+              padding: 16, background: 'var(--bg-surface)', border: `1px solid ${COLORS[idx]}`,
               borderRadius: 8,
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
@@ -176,17 +174,17 @@ export default function ComparePage() {
               </div>
               {p.loading ? (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--text-muted)', fontSize: 12 }}>
-                  <Loader2 size={14} className="animate-spin" /> Loading...
+                  <Loader2 size={14} className="animate-spin" /> {t.loading}...
                 </div>
               ) : (
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(80px, 1fr))', gap: 8 }}>
                   {[
-                    { label: 'Peak', value: p.stats.peak, icon: <Trophy size={14} /> },
-                    { label: '7d Trend', value: `${p.stats.gain7d > 0 ? '+' : ''}${p.stats.gain7d}`, icon: <Activity size={14} /> },
-                    { label: 'Games', value: p.stats.games, icon: <Swords size={14} /> },
+                    { label: t.peak, value: p.stats.peak, icon: <Trophy size={14} /> },
+                    { label: t.trend7d, value: `${p.stats.gain7d > 0 ? '+' : ''}${p.stats.gain7d}`, icon: <Activity size={14} /> },
+                    { label: t.games, value: p.stats.games, icon: <Swords size={14} /> },
                   ].map(s => (
                     <div key={s.label}>
-                      <div style={{ fontSize: 9, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 2 }}>
+                      <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 2 }}>
                         {s.label}
                       </div>
                       <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums' }}>
@@ -220,7 +218,7 @@ export default function ComparePage() {
                     padding: '8px 14px', borderRadius: 4, fontSize: 12, fontWeight: 600,
                     border: 'none', cursor: 'pointer', transition: 'all 150ms',
                     background: timeRange === key ? 'var(--accent)' : 'transparent',
-                    color: timeRange === key ? 'var(--bg-base)' : 'var(--text-muted)',
+                    color: timeRange === key ? 'var(--on-accent)' : 'var(--text-muted)',
                   }}
                 >
                   {label}
@@ -239,13 +237,13 @@ export default function ComparePage() {
                   <XAxis
                     dataKey="timestamp" type="number" scale="time"
                     domain={['dataMin', 'dataMax']} stroke="var(--text-muted)"
-                    fontSize={10} tickLine={false} axisLine={false} dy={10} fontWeight={500}
+                    fontSize={11} tickLine={false} axisLine={false} dy={10} fontWeight={500}
                     tickFormatter={(ts: number) => new Date(ts).toLocaleDateString(locale === 'it' ? 'it-IT' : 'en-US', { month: 'short', day: 'numeric' })}
                   />
                   <YAxis
                     domain={['dataMin - 150', 'dataMax + 150']}
                     stroke="var(--text-muted)"
-                    fontSize={10}
+                    fontSize={11}
                     tickLine={false}
                     axisLine={false}
                     dx={-8}
@@ -269,8 +267,8 @@ export default function ComparePage() {
                       dataKey={p.name}
                       stroke={COLORS[idx]}
                       strokeWidth={2}
-                      fillOpacity={1}
-                      fill={`${COLORS[idx]}15`}
+                      fillOpacity={0.1}
+                      fill={COLORS[idx]}
                       isAnimationActive={false}
                       connectNulls
                       dot={false}
@@ -281,13 +279,13 @@ export default function ComparePage() {
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%', gap: 12, color: 'var(--text-muted)' }}>
                 <Activity size={32} color="var(--text-muted)" opacity={0.4} />
-                <span style={{ fontSize: 12, fontWeight: 600 }}>Not enough data to compare</span>
+                <span style={{ fontSize: 12, fontWeight: 600 }}>{t.notEnoughCompare}</span>
               </div>
             )}
           </div>
         </div>
       </div>
       <ScrollToTop />
-    </main>
+    </div>
   );
 }

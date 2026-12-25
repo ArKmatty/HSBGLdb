@@ -35,7 +35,7 @@ export function EmptyState({ type, title, description, action }: EmptyStateProps
         textAlign: 'center',
       }}
     >
-      <Icon size={32} style={{ opacity: 0.4, marginBottom: 4 }} />
+      <Icon size={32} style={{ marginBottom: 4 }} aria-hidden="true" />
       <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-secondary)' }}>
         {title}
       </span>
@@ -46,26 +46,16 @@ export function EmptyState({ type, title, description, action }: EmptyStateProps
       )}
       {action && (
         <button
+          className="btn-outline"
           onClick={action.onClick}
           style={{
             marginTop: 8,
             padding: '8px 16px',
             borderRadius: 6,
-            border: '1px solid var(--border-mid)',
-            background: 'var(--bg-elevated)',
             color: 'var(--text-primary)',
             fontSize: 12,
             fontWeight: 500,
             cursor: 'pointer',
-            transition: 'all 150ms',
-          }}
-          onMouseEnter={e => {
-            e.currentTarget.style.borderColor = 'var(--accent)';
-            e.currentTarget.style.background = 'var(--accent-dim)';
-          }}
-          onMouseLeave={e => {
-            e.currentTarget.style.borderColor = 'var(--border-mid)';
-            e.currentTarget.style.background = 'var(--bg-elevated)';
           }}
         >
           {action.label}

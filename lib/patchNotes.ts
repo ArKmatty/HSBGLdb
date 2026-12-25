@@ -25,7 +25,7 @@ export interface PatchNote extends PatchNoteSummary {
 const CACHE_SECONDS = 3600; // the sync runs every 2 hours
 const SUMMARY_COLUMNS = 'id, title, url, image_url, summary, published_at';
 
-// Queries throw so that a failed read is never cached as "no patch notes"
+// Queries throw so that a failed or empty read is never cached as "no patch notes"
 const queryList = unstable_cache(
   async (): Promise<PatchNoteSummary[]> => {
     const { data, error } = await supabaseAdmin
@@ -35,7 +35,8 @@ const queryList = unstable_cache(
       .order('published_at', { ascending: false })
       .limit(30);
     if (error) throw new Error(error.message);
-    return data || [];
+    if (!data?.length) throw new Error('No published patch notes yet');
+    return data;
   },
   ['patch-list'],
   { revalidate: CACHE_SECONDS, tags: ['patch-notes'] }

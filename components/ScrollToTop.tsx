@@ -1,12 +1,13 @@
 "use client";
+import { useTranslations } from '@/lib/locale';
 
 import { useState, useEffect, useRef } from "react";
 import { ArrowUp } from "lucide-react";
 
 export default function ScrollToTop() {
   const [visible, setVisible] = useState(false);
-  const [hovered, setHovered] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
+  const t = useTranslations();
 
   useEffect(() => {
     const handler = () => setVisible(window.scrollY > 600);
@@ -16,6 +17,7 @@ export default function ScrollToTop() {
 
   return (
     <button
+      className={visible ? 'scroll-top is-visible' : 'scroll-top'}
       ref={buttonRef}
       onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
       style={{
@@ -32,16 +34,9 @@ export default function ScrollToTop() {
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        boxShadow: "var(--shadow-md)",
-        opacity: visible ? 1 : 0,
-        transform: visible ? (hovered ? "scale(1.05)" : "translateY(0)") : "translateY(8px)",
-        transition: "opacity 300ms ease, transform 300ms ease, box-shadow 150ms ease",
-        pointerEvents: visible ? "auto" : "none",
         zIndex: 50,
       }}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      aria-label="Scroll to top"
+      aria-label={t.scrollTop}
     >
       <ArrowUp size={20} />
     </button>

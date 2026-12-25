@@ -18,6 +18,7 @@ export default function WatchlistButton({ playerName }: { playerName: string }) 
 
   return (
     <button
+      className="watch-btn"
       onClick={handleClick}
       aria-label={isWatched ? "Remove from watchlist" : "Add to watchlist"}
       aria-pressed={isWatched}
@@ -29,15 +30,7 @@ export default function WatchlistButton({ playerName }: { playerName: string }) 
         display: "inline-flex",
         alignItems: "center",
         justifyContent: "center",
-        color: isWatched ? "var(--accent)" : "var(--text-muted)",
-        transition: "transform 150ms, color 150ms",
         transform: isAnimating ? "scale(1.2)" : "scale(1)",
-      }}
-      onMouseEnter={(e) => {
-        e.currentTarget.style.color = isWatched ? "var(--accent)" : "var(--text-primary)";
-      }}
-      onMouseLeave={(e) => {
-        e.currentTarget.style.color = isWatched ? "var(--accent)" : "var(--text-muted)";
       }}
     >
       <Heart size={18} fill={isWatched ? "var(--accent)" : "none"} aria-hidden="true" />

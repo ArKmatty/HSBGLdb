@@ -5,6 +5,7 @@ import { getPatchNote, getPatchNotes } from '@/lib/patchNotes';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import PatchBlocks from '@/components/PatchBlocks';
+import T from '@/components/Translated';
 
 interface PatchNotePageProps {
   params: Promise<{ slug: string }>;
@@ -38,7 +39,7 @@ export default async function PatchNotePage({ params }: PatchNotePageProps) {
   if (!patch) notFound();
 
   return (
-    <main style={{ minHeight: '100dvh', background: 'var(--bg-base)' }}>
+    <div style={{ minHeight: '100dvh', background: 'var(--bg-base)' }}>
       <div style={{ maxWidth: 800, margin: '0 auto', padding: '32px 20px 64px' }}>
         <Link 
           href="/patch-notes" 
@@ -53,7 +54,7 @@ export default async function PatchNotePage({ params }: PatchNotePageProps) {
             fontWeight: 500,
           }}
         >
-          ← Back to Patch Notes
+          ← <T k="backToPatches" />
         </Link>
 
         <article style={{ background: 'var(--bg-surface)', borderRadius: 16, border: '1px solid var(--border-dim)', overflow: 'hidden' }}>
@@ -76,7 +77,7 @@ export default async function PatchNotePage({ params }: PatchNotePageProps) {
 
           <div style={{ padding: 24 }}>
             <div style={{ display: 'flex', gap: 12, marginBottom: 16, flexWrap: 'wrap' }}>
-              <span style={{ background: 'var(--accent)', color: '#000', fontSize: 11, fontWeight: 700, padding: '4px 10px', borderRadius: 6, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+              <span style={{ background: 'var(--accent)', color: 'var(--on-accent)', fontSize: 11, fontWeight: 700, padding: '4px 10px', borderRadius: 6, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                 Battlegrounds
               </span>
               <span style={{ background: 'var(--bg-elevated)', color: 'var(--text-secondary)', fontSize: 12, padding: '4px 10px', borderRadius: 6 }}>
@@ -111,7 +112,7 @@ export default async function PatchNotePage({ params }: PatchNotePageProps) {
                 textDecoration: 'none',
               }}
             >
-              View Original Source →
+              <T k="source" /> →
             </a>
 
             <div style={{ borderTop: '1px solid var(--border-dim)', paddingTop: 24 }}>
@@ -120,6 +121,6 @@ export default async function PatchNotePage({ params }: PatchNotePageProps) {
           </div>
         </article>
       </div>
-    </main>
+    </div>
   );
 }

@@ -86,7 +86,7 @@ hearthstone-leaderboard/
 
 ### Prerequisites
 
-- **Node.js 18+** (LTS recommended)
+- **Node.js 22.22+** (required by the test tools)
 - **npm**
 - A **Supabase** project with configured tables
 - **Blizzard API** client credentials

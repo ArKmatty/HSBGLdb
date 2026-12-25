@@ -90,15 +90,15 @@ export default function AdminPage() {
 
   if (authenticated === null) {
     return (
-      <main style={{ minHeight: "100dvh", display: "flex", alignItems: "center", justifyContent: "center" }}>
+      <div style={{ minHeight: "100dvh", display: "flex", alignItems: "center", justifyContent: "center" }}>
         <Loader2 size={24} color="var(--accent)" className="animate-spin" />
-      </main>
+      </div>
     );
   }
 
   if (!authenticated) {
     return (
-      <main style={{ minHeight: "100dvh", display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }}>
+      <div style={{ minHeight: "100dvh", display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }}>
         <div style={{
           background: "var(--bg-surface)",
           border: "1px solid var(--border-dim)",
@@ -184,12 +184,12 @@ export default function AdminPage() {
             </button>
           </form>
         </div>
-      </main>
+      </div>
     );
   }
 
   return (
-    <main style={{ minHeight: "100dvh", padding: "40px 24px" }}>
+    <div style={{ minHeight: "100dvh", padding: "40px 24px" }}>
       <div style={{ maxWidth: 640, margin: "0 auto" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 32 }}>
           <Link
@@ -291,7 +291,7 @@ export default function AdminPage() {
                       </a>
                     )}
                   </div>
-                  <div style={{ fontSize: 10, color: "var(--text-muted)", marginTop: 4 }}>
+                  <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 4 }}>
                     {new Date(s.created_at).toLocaleString()}
                   </div>
                 </div>
@@ -343,6 +343,6 @@ export default function AdminPage() {
           </div>
         )}
       </div>
-    </main>
+    </div>
   );
 }

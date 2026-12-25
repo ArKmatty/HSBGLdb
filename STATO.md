@@ -51,7 +51,8 @@ Le variabili "Solo Vercel" non sono state controllate.
 - [ ] Patch notes rifatte: lanciare il workflow "Data Sync" a mano e controllare il tab Patch (migrazione 002 già applicata).
 - [ ] Reinviare la sitemap in Search Console.
 - [ ] Aggiornare `README.md`, che descrive ancora parti rimosse (es. `lib/ingest.ts`).
-- [ ] Aggiornare gli strumenti di sviluppo con avvisi di sicurezza (vitest, jsdom).
+- [x] Aggiornati vitest e jsdom: 0 vulnerabilità.
+- [ ] Nomi duplicati su CN: la classifica tiene solo la posizione migliore di ogni nome (limite dell'API, non dà un ID).
 - [ ] È probabile che restino altri bug: il progetto non è stato rivisto per intero dopo le modifiche.
 
 ## Comandi

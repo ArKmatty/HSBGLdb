@@ -2,6 +2,7 @@
 
 import { Trophy, Zap, Flame, Target, Lock } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
+import { useTranslations } from '@/lib/locale';
 
 interface Achievement {
   id: string;
@@ -19,38 +20,39 @@ interface AchievementBadgesProps {
 }
 
 export default function AchievementBadges({ currentRank, gamesPlayed, gain7d }: AchievementBadgesProps) {
+  const t = useTranslations();
   const achievements: Achievement[] = [
     {
       id: 'top-100',
       label: 'Top 100',
       icon: <Trophy size={16} />,
-      color: '#34d399',
+      color: 'var(--green)',
       unlocked: currentRank <= 100 && currentRank > 0,
-      hint: 'Rank in top 100',
+      hint: t.top100,
     },
     {
       id: 'top-10',
       label: 'Top 10',
       icon: <Flame size={16} />,
-      color: '#f87171',
+      color: 'var(--red)',
       unlocked: currentRank <= 10 && currentRank > 0,
-      hint: 'Rank in top 10',
+      hint: t.top10,
     },
     {
       id: 'hot-streak',
-      label: 'Hot Streak',
+      label: t.hotStreak,
       icon: <Zap size={16} />,
-      color: '#f87171',
+      color: 'var(--red)',
       unlocked: gain7d >= 100,
-      hint: 'Gain 100+ MMR in 7 days',
+      hint: t.streak,
     },
     {
       id: 'veteran',
-      label: 'Veteran',
+      label: t.veteran,
       icon: <Target size={16} />,
-      color: '#8b8fa3',
+      color: 'var(--text-secondary)',
       unlocked: gamesPlayed >= 50,
-      hint: 'Play 50+ tracked games',
+      hint: t.veteranHint,
     },
   ];
 
@@ -61,11 +63,11 @@ export default function AchievementBadges({ currentRank, gamesPlayed, gain7d }: 
     <div style={{ marginBottom: 28 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <span style={{ fontSize: 10, fontWeight: 800, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.14em' }}>
-            Achievements
+          <span style={{ fontSize: 11, fontWeight: 800, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.14em' }}>
+            {t.achievements}
           </span>
           <span style={{
-            fontSize: 9, fontWeight: 700, color: 'var(--accent)',
+            fontSize: 11, fontWeight: 700, color: 'var(--accent)',
             background: 'var(--accent-dim)', padding: '2px 6px', borderRadius: 4,
           }}>
             {unlockedCount}/{achievements.length}
@@ -76,37 +78,26 @@ export default function AchievementBadges({ currentRank, gamesPlayed, gain7d }: 
         {achievements.map(a => (
           <div
             key={a.id}
+            className={a.unlocked ? 'badge is-unlocked' : 'badge'}
             role="img"
-            aria-label={`${a.label}: ${a.unlocked ? 'Unlocked' : 'Locked'} - ${a.hint}`}
+            aria-label={`${a.label}: ${a.unlocked ? t.unlocked : t.locked} - ${a.hint}`}
             style={{
               display: 'inline-flex',
               alignItems: 'center',
               gap: 6,
               padding: '6px 10px',
               borderRadius: 6,
-              border: `1px solid ${a.unlocked ? `${a.color}40` : 'var(--border-dim)'}`,
-              background: a.unlocked ? `${a.color}10` : 'var(--bg-elevated)',
+              border: `1px solid ${a.unlocked ? a.color : 'var(--border-dim)'}`,
+              background: 'var(--bg-elevated)',
               color: a.unlocked ? a.color : 'var(--text-muted)',
               fontSize: 11,
               fontWeight: 600,
-              opacity: a.unlocked ? 1 : 0.6,
-              transition: 'opacity 150ms, transform 150ms, box-shadow 150ms',
-              cursor: a.unlocked ? 'default' : 'help',
-              boxShadow: a.unlocked ? `0 0 8px ${a.color}20` : 'none',
+                            cursor: a.unlocked ? 'default' : 'help',
+              ['--badge' as string]: a.color,
               position: 'relative',
             }}
-            onMouseEnter={e => {
-              setHoveredId(a.id);
-              if (a.unlocked) {
-                e.currentTarget.style.transform = 'translateY(-1px)';
-                e.currentTarget.style.boxShadow = `0 2px 12px ${a.color}30`;
-              }
-            }}
-            onMouseLeave={e => {
-              setHoveredId(null);
-              e.currentTarget.style.transform = 'translateY(0)';
-              e.currentTarget.style.boxShadow = a.unlocked ? `0 0 8px ${a.color}20` : 'none';
-            }}
+            onMouseEnter={() => setHoveredId(a.id)}
+            onMouseLeave={() => setHoveredId(null)}
           >
             {!a.unlocked && <Lock size={10} style={{ opacity: 0.7 }} />}
             {a.icon}
@@ -124,7 +115,7 @@ export default function AchievementBadges({ currentRank, gamesPlayed, gain7d }: 
                   background: 'var(--bg-elevated)',
                   border: '1px solid var(--border-mid)',
                   borderRadius: 6,
-                  fontSize: 10,
+                  fontSize: 11,
                   fontWeight: 500,
                   color: 'var(--text-secondary)',
                   whiteSpace: 'nowrap',
@@ -133,7 +124,7 @@ export default function AchievementBadges({ currentRank, gamesPlayed, gain7d }: 
                   pointerEvents: 'none',
                 }}
               >
-                🔒 {a.hint}
+                {a.hint}
                 {/* Arrow */}
                 <div
                   style={{

@@ -1,8 +1,9 @@
 import Link from 'next/link';
+import T from '@/components/Translated';
 
 export default function PlayerNotFound() {
   return (
-    <main style={{
+    <div style={{
       minHeight: '100dvh',
       display: 'flex',
       flexDirection: 'column',
@@ -27,7 +28,7 @@ export default function PlayerNotFound() {
           color: 'var(--text-primary)',
           marginBottom: 8,
         }}>
-          Player not found
+          <T k="notFound" />
         </h2>
         <p style={{
           fontSize: 14,
@@ -35,7 +36,7 @@ export default function PlayerNotFound() {
           marginBottom: 24,
           lineHeight: 1.5,
         }}>
-          We couldn&apos;t find any MMR history for this player. They may be new, or the name might be misspelled.
+          <T k="notFoundDesc" />
         </p>
         <Link
           href="/"
@@ -50,9 +51,9 @@ export default function PlayerNotFound() {
             textDecoration: 'none',
           }}
         >
-          Back to leaderboard
+          <T k="backToLeaderboard" />
         </Link>
       </div>
-    </main>
+    </div>
   );
 }

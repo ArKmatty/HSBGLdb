@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import dynamic from 'next/dynamic';
-import { ChevronLeft, TrendingUp, Trophy, Activity, Swords, Globe, Award } from 'lucide-react';
+import { ChevronLeft, Trophy, Activity, Swords, Globe, Award } from 'lucide-react';
 import Link from 'next/link';
 import { getTwitchStatusForPlayer } from '@/app/actions/twitch';
 import { bucketizeHistory, pointsInRange } from '@/lib/stats';
@@ -93,7 +93,7 @@ export default function PlayerPageClient({ decodedName, initialData }: PlayerPag
   const displayPeak = Math.max(stats.peak, liveData?.rating ?? 0);
 
   return (
-    <main style={{ minHeight: '100dvh', background: 'var(--bg-base)' }}>
+    <div style={{ minHeight: '100dvh', background: 'var(--bg-base)' }}>
 
       <div style={{
         position: 'fixed',
@@ -108,6 +108,7 @@ export default function PlayerPageClient({ decodedName, initialData }: PlayerPag
       <div style={{ maxWidth: 880, margin: '0 auto', padding: '20px 20px 64px' }}>
 
         <Link
+          className="link-muted"
           href={homeHref((playerRegion || liveData?.region || 'EU').toLowerCase(), 1)}
           style={{
             display: 'inline-flex',
@@ -116,12 +117,8 @@ export default function PlayerPageClient({ decodedName, initialData }: PlayerPag
             padding: '10px 4px',
             fontSize: 13,
             fontWeight: 500,
-            color: 'var(--text-muted)',
             marginBottom: 24,
-            transition: 'color 150ms',
           }}
-          onMouseEnter={e => (e.currentTarget.style.color = 'var(--text-primary)')}
-          onMouseLeave={e => (e.currentTarget.style.color = 'var(--text-muted)')}
         >
           <ChevronLeft size={16} />
           {t.backToLeaderboard}
@@ -132,7 +129,7 @@ export default function PlayerPageClient({ decodedName, initialData }: PlayerPag
             marginBottom: 24,
             padding: '14px 16px',
             background: 'var(--bg-surface)',
-            border: '1px solid rgba(145,70,255,0.2)',
+            border: '1px solid var(--twitch)',
             borderRadius: 8,
             display: 'flex',
             alignItems: 'center',
@@ -144,10 +141,10 @@ export default function PlayerPageClient({ decodedName, initialData }: PlayerPag
               <div style={{ position: 'relative' }}>
                 <div style={{
                   width: 36, height: 36, borderRadius: 8,
-                  background: 'rgba(145,70,255,0.15)',
+                  background: 'var(--bg-elevated)',
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
                 }}>
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="#9146FF">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="var(--twitch)">
                     <path d="M4.265 1 2 5.385v13.229h4.504V23l4.313-4.386h3.616L21.736 11.3V1H4.265zm2.382 2.308h12.698v7.269l-4.504 4.634h-4.313L7.27 19.304v-4.093H6.647V3.308zm3.656 3.23v4.053h2.156V6.538H10.303zm5.66 0v4.053h2.157V6.538h-2.157z"/>
                   </svg>
                 </div>
@@ -171,7 +168,7 @@ export default function PlayerPageClient({ decodedName, initialData }: PlayerPag
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
               <div style={{ textAlign: 'right' }}>
-                <div style={{ fontSize: 9, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
+                <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
                   {t.viewers}
                 </div>
                 <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>
@@ -179,20 +176,17 @@ export default function PlayerPageClient({ decodedName, initialData }: PlayerPag
                 </div>
               </div>
               <a
+                className="btn-twitch"
                 href={`https://twitch.tv/${twitchData.username}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 style={{
                   padding: '10px 18px',
                   borderRadius: 8,
-                  background: 'rgba(167,139,250,0.15)',
                   color: 'var(--purple)',
                   fontSize: 13,
                   fontWeight: 600,
-                  transition: 'background 150ms',
                 }}
-                onMouseEnter={e => (e.currentTarget.style.background = 'rgba(167,139,250,0.25)')}
-                onMouseLeave={e => (e.currentTarget.style.background = 'rgba(167,139,250,0.15)')}
               >
                 {t.watchStream}
               </a>
@@ -209,16 +203,7 @@ export default function PlayerPageClient({ decodedName, initialData }: PlayerPag
           paddingBottom: 28,
           borderBottom: '1px solid var(--border-dim)',
         }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 14, minWidth: 0, flex: 1 }}>
-            <div style={{
-              width: 44, height: 44, borderRadius: 10,
-              background: 'var(--bg-surface)',
-              border: '1px solid var(--border-dim)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              flexShrink: 0,
-            }}>
-              <TrendingUp size={22} color="var(--accent)" />
-            </div>
+          <div className="player-id">
             <div style={{ minWidth: 0 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4, flexWrap: 'wrap' }}>
                 <h1 style={{
@@ -234,15 +219,15 @@ export default function PlayerPageClient({ decodedName, initialData }: PlayerPag
                 }}>
                   {decodedName}
                 </h1>
-                <CopyButton text={decodedName} label="Name" />
+                <CopyButton text={decodedName} label={t.name} />
                 {liveData && (
                   <span style={{
                     display: 'inline-flex', alignItems: 'center', gap: 5,
                     padding: '3px 10px',
                     borderRadius: 6,
-                    background: 'rgba(52,211,153,0.1)',
-                    border: '1px solid rgba(52,211,153,0.2)',
-                    fontSize: 10,
+                    background: 'var(--bg-elevated)',
+                    border: '1px solid var(--green)',
+                    fontSize: 11,
                     fontWeight: 700,
                     color: 'var(--green)',
                     textTransform: 'uppercase',
@@ -260,7 +245,6 @@ export default function PlayerPageClient({ decodedName, initialData }: PlayerPag
                 </span>
                 {liveData && (
                   <>
-                    <span style={{ color: 'var(--border-dim)' }}>·</span>
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11, color: 'var(--text-secondary)', fontWeight: 500 }}>
                       <Globe size={11} /> {liveData.region} #{liveData.rank}
                     </span>
@@ -268,11 +252,10 @@ export default function PlayerPageClient({ decodedName, initialData }: PlayerPag
                 )}
                 {twitchData?.username && (
                   <>
-                    <span style={{ color: 'var(--border-dim)' }}>·</span>
                     <a
                       href={`https://twitch.tv/${twitchData.username}`}
                       target="_blank"
-                      style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11, color: '#9146FF', fontWeight: 500 }}
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11, color: 'var(--twitch)', fontWeight: 500 }}
                     >
                       <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor">
                         <path d="M4.265 1 2 5.385v13.229h4.504V23l4.313-4.386h3.616L21.736 11.3V1H4.265zm2.382 2.308h12.698v7.269l-4.504 4.634h-4.313L7.27 19.304v-4.093H6.647V3.308zm3.656 3.23v4.053h2.156V6.538H10.303zm5.66 0v4.053h2.157V6.538h-2.157z"/>
@@ -281,26 +264,23 @@ export default function PlayerPageClient({ decodedName, initialData }: PlayerPag
                     </a>
                   </>
                 )}
-                <span style={{ color: 'var(--border-dim)' }}>·</span>
                 <WatchlistButton playerName={decodedName} />
-                <span style={{ color: 'var(--border-dim)' }}>·</span>
                 <SocialLinksForm playerName={decodedName} />
-                <span style={{ color: 'var(--border-dim)' }}>·</span>
                 <PlayerCompare currentName={decodedName} />
               </div>
             </div>
           </div>
 
-          <div style={{ textAlign: 'right', flexShrink: 0 }}>
+          <div className="player-score">
             {isNewPeak && (
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 4, marginBottom: 4, fontSize: 10, fontWeight: 600, color: 'var(--accent)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 4, marginBottom: 4, fontSize: 11, fontWeight: 600, color: 'var(--accent)' }}>
                 <Award size={10} /> {t.newPeak}
               </div>
             )}
-            <div style={{ fontSize: 10, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 4 }}>
+            <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 4 }}>
               {t.currentScore}
             </div>
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: 4 }}>
+            <div className="player-score-value">
               <span style={{
                 fontSize: 'clamp(28px, 6vw, 40px)',
                 fontWeight: 800,
@@ -323,6 +303,7 @@ export default function PlayerPageClient({ decodedName, initialData }: PlayerPag
             { title: t.matchesAnalyzed, value: stats.games, icon: <Swords size={20} />, color: 'var(--purple)' },
           ].map(item => (
             <div
+              className="stat-card"
               key={item.title}
               style={{
                 padding: '14px 16px',
@@ -332,22 +313,12 @@ export default function PlayerPageClient({ decodedName, initialData }: PlayerPag
                 display: 'flex',
                 alignItems: 'center',
                 gap: 12,
-                boxShadow: 'var(--shadow-sm)',
-                transition: 'box-shadow 150ms, transform 150ms',
-              }}
-              onMouseEnter={e => {
-                e.currentTarget.style.boxShadow = 'var(--shadow-md)';
-                e.currentTarget.style.transform = 'translateY(-2px)';
-              }}
-              onMouseLeave={e => {
-                e.currentTarget.style.boxShadow = 'var(--shadow-sm)';
-                e.currentTarget.style.transform = 'translateY(0)';
               }}
             >
               <div style={{
                 width: 36, height: 36, borderRadius: 8,
-                background: `${item.color}10`,
-                border: `1px solid ${item.color}20`,
+                background: 'var(--bg-elevated)',
+                border: '1px solid var(--border-dim)',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                 color: item.color,
                 flexShrink: 0,
@@ -355,7 +326,7 @@ export default function PlayerPageClient({ decodedName, initialData }: PlayerPag
                 {item.icon}
               </div>
               <div style={{ minWidth: 0 }}>
-                <div style={{ fontSize: 10, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 2 }}>
+                <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 2 }}>
                   {item.title}
                 </div>
                 <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -382,11 +353,11 @@ export default function PlayerPageClient({ decodedName, initialData }: PlayerPag
             padding: 16,
           }}
           role="region"
-          aria-label="MMR history chart showing player rating changes over time"
+          aria-label={t.history}
         >
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14, flexWrap: 'wrap', gap: 10 }}>
             <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', letterSpacing: '0.04em' }}>
-              MMR History
+              {t.history}
             </span>
             <div style={{ display: 'flex', gap: 1, padding: 2, background: 'var(--bg-base)', borderRadius: 6 }}>
               {TIME_RANGES.map(({ key, label }) => (
@@ -403,7 +374,7 @@ export default function PlayerPageClient({ decodedName, initialData }: PlayerPag
                     cursor: 'pointer',
                     transition: 'all 150ms',
                     background: timeRange === key ? 'var(--accent)' : 'transparent',
-                    color: timeRange === key ? 'var(--bg-base)' : 'var(--text-muted)',
+                    color: timeRange === key ? 'var(--on-accent)' : 'var(--text-muted)',
                   }}
                 >
                   {label}
@@ -412,7 +383,7 @@ export default function PlayerPageClient({ decodedName, initialData }: PlayerPag
             </div>
           </div>
 
-          <div style={{ height: 'clamp(250px, 45vw, 400px)' }} role="img" aria-label={`Line chart showing MMR progression`}>
+          <div style={{ height: 'clamp(250px, 45vw, 400px)' }} role="img" aria-label={t.history}>
             {chartData.length > 1 ? (
               <MMRChart 
                 historyData={historyData}
@@ -432,11 +403,11 @@ export default function PlayerPageClient({ decodedName, initialData }: PlayerPag
           </div>
 
           <div style={{ position: 'absolute', left: '-9999px', width: 1, height: 1, overflow: 'hidden' }}>
-            <table aria-label="MMR history data table">
+            <table aria-label={t.history}>
               <thead>
                 <tr>
-                  <th scope="col">Date</th>
-                  <th scope="col">MMR Rating</th>
+                  <th scope="col">{t.date}</th>
+                  <th scope="col">MMR</th>
                 </tr>
               </thead>
               <tbody>
@@ -453,6 +424,6 @@ export default function PlayerPageClient({ decodedName, initialData }: PlayerPag
       </div>
 
       <ScrollToTop />
-    </main>
+    </div>
   );
 }

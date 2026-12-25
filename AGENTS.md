@@ -14,10 +14,10 @@ npx vitest path/to/test.test.ts  # Run a single test file
 
 ## Testing
 
-- **Framework**: Vitest with `jsdom` environment and `@vitejs/plugin-react`.
+- **Framework**: Vitest with `jsdom` environment and `@vitejs/plugin-react` (Node 22.22+).
 - **Config**: `vitest.config.ts`. Includes `**/*.test.ts` and `**/*.test.tsx`; excludes `node_modules`, `.next`, `e2e`.
 - **Env vars in tests**: `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` are auto-set to test placeholders.
-- **Existing tests**: `lib/__tests__/stats.test.ts`. If adding tests, prefer co-locating `*.test.ts` near the source or under `lib/__tests__/`.
+- **Existing tests**: `lib/__tests__/`. Put new ones there or next to the source.
 
 ## Architecture
 
@@ -27,6 +27,9 @@ npx vitest path/to/test.test.ts  # Run a single test file
 - **Data writes**: GitHub Actions runs `scripts/sync-leaderboard.mjs` (writes `leaderboard_history` and `players`) and `scripts/sync-patch-notes.mjs` (writes `patch_notes`); the app only reads them.
 - **Leaderboard**: top 500 per region, 100 per page. Live Blizzard data with the database as fallback; CN is database only.
 - **Database**: schema in `supabase/migrations/` (applied by hand, in order). `players` = current state, `leaderboard_history` = rating changes only; both written by the `ingest_snapshot` SQL function.
+- **Player data**: rank and rating come from the database (`getPlayerLiveStats`), Blizzard only when the player is missing. Table and Top Movers come from the same rows (`getLeaderboardPage`).
+- **Player search**: one hook, `lib/usePlayerSearch.ts`, over the `searchPlayers` action.
+- **Region codes**: `REGION_CODES` in `lib/home.ts` (the `.mjs` scripts keep their own copy).
 - **Data layer**: Supabase — `supabase` (anon key, client-safe, RLS-protected) + `supabaseAdmin` (service role, server-only, bypasses RLS) + Blizzard API (`lib/blizzard.ts`).
 - **Caching**: `unstable_cache` from `next/cache` with explicit revalidate times; `fetch` with `{ next: { revalidate: SECONDS } }` for external APIs.
 - **Path aliases**: `@/*` maps to project root (configured in `tsconfig.json`).
@@ -42,7 +45,7 @@ npx vitest path/to/test.test.ts  # Run a single test file
 ### Styling
 - **CSS classes in `app/globals.css`** for hover, focus, responsive and theme styles; inline `style={{ ... }}` is fine for one-off layout. No Tailwind utility classes in components (exception: layout-level classes in `layout.tsx`).
 - All colors reference CSS custom properties (`--bg-base`, `--accent`, `--text-primary`, etc.) — never hardcode hex values. Exception: `global-error.tsx` hardcodes hex since it renders before CSS loads.
-- Hover effects in CSS, not `onMouseEnter`/`onMouseLeave` (older components still do the latter; move them when you touch them).
+- Hover and focus effects in CSS, never by mutating `style` from `onMouseEnter`/`onFocus`. A property that changes on hover must live in the class, not inline (inline wins).
 
 ### TypeScript & Components
 - **Strict mode enabled**, target ES2017 — no `any` unless unavoidable (e.g., Twitch API responses).
@@ -104,6 +107,7 @@ npx vitest path/to/test.test.ts  # Run a single test file
 - Use absolute paths with `@/` alias for `lib/` and `app/` imports (e.g., `import { supabase } from '@/lib/supabase'`).
 - Use relative paths for sibling/nearby files (e.g., `import LeaderboardTable from '../components/LeaderboardTable'`).
 - Group imports in order: Next.js/core → external libraries → internal modules.
+- `layout.tsx` owns the only `<main>`: pages and components use `<div>`.
 - Default exports for components; named exports for utilities and server actions.
 - **Naming**: Components PascalCase; functions camelCase with verb prefix; server actions camelCase verbs; constants UPPER_SNAKE_CASE; CSS variables kebab-case with namespace; interfaces/types PascalCase.
 

@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import Link from 'next/link';
+import { useTranslations } from '@/lib/locale';
 import { AlertTriangle } from 'lucide-react';
 
 export default function Error({
@@ -11,6 +12,8 @@ export default function Error({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const t = useTranslations();
+
   useEffect(() => {
     console.error('[App Error]', error);
   }, [error]);
@@ -41,8 +44,8 @@ export default function Error({
           width: 56,
           height: 56,
           borderRadius: 16,
-          background: 'rgba(248,113,113,0.1)',
-          border: '1px solid rgba(248,113,113,0.2)',
+          background: 'var(--bg-surface)',
+          border: '1px solid var(--red)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -57,45 +60,31 @@ export default function Error({
           color: 'var(--text-primary)',
           marginBottom: 8,
         }}>
-          Something went wrong
+          {t.wentWrong}
         </h2>
         <p style={{
           fontSize: 14,
           color: 'var(--text-muted)',
           marginBottom: 24,
         }}>
-          An unexpected error occurred. Please try again or go back to the leaderboard.
+          {t.errorDesc}
         </p>
         <div style={{ display: 'flex', gap: 12, justifyContent: 'center' }}>
           <button
+            className="btn-primary"
             onClick={reset}
             style={{
               padding: '10px 20px',
               borderRadius: 8,
               border: 'none',
               background: 'var(--accent)',
-              color: 'var(--bg-base)',
+              color: 'var(--on-accent)',
               fontSize: 14,
               fontWeight: 600,
               cursor: 'pointer',
-              transition: 'filter 150ms, transform 150ms',
-            }}
-            onMouseEnter={e => {
-              e.currentTarget.style.filter = 'brightness(1.1)';
-              e.currentTarget.style.transform = 'translateY(-1px)';
-            }}
-            onMouseLeave={e => {
-              e.currentTarget.style.filter = 'none';
-              e.currentTarget.style.transform = 'none';
-            }}
-            onMouseDown={e => {
-              e.currentTarget.style.transform = 'scale(0.98)';
-            }}
-            onMouseUp={e => {
-              e.currentTarget.style.transform = 'translateY(-1px)';
             }}
           >
-            Try again
+            {t.retry}
           </button>
           <Link
             href="/"
@@ -110,7 +99,7 @@ export default function Error({
               textDecoration: 'none',
             }}
           >
-            Back to leaderboard
+            {t.backToLeaderboard}
           </Link>
         </div>
       </div>

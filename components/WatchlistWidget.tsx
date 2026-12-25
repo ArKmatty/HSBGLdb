@@ -1,142 +1,73 @@
 "use client";
 
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Heart, TrendingUp, TrendingDown, Minus } from "lucide-react";
+import { Heart } from "lucide-react";
 import { useWatchlist } from "@/lib/watchlist";
-import { translations } from "@/lib/i18n";
-import { useLocale } from "@/lib/locale";
+import { useLocale, useTranslations } from "@/lib/locale";
+import { getWatchlistStats, type WatchedStats } from "@/app/actions/player";
+import Delta from "./Delta";
 
-interface WatchedPlayer {
-  name: string;
-  rating?: number;
-  delta?: number;
-  region?: string;
-}
-
-export default function WatchlistWidget({
-  players,
-}: {
-  players?: WatchedPlayer[];
-}) {
+export default function WatchlistWidget() {
   const { watchlist, removeFromWatchlist } = useWatchlist();
   const locale = useLocale();
-  const t = translations[locale];
+  const t = useTranslations();
+  const [result, setResult] = useState<{ key: string; stats: WatchedStats[] | null }>({ key: "", stats: [] });
+  const [attempt, setAttempt] = useState(0);
+  const key = JSON.stringify(watchlist);
+  const request = `${attempt}:${key}`;
 
-  if (watchlist.length === 0) {
-    return null;
-  }
+  useEffect(() => {
+    const names = JSON.parse(key) as string[];
+    if (!names.length) return;
+    let cancelled = false;
+    getWatchlistStats(names)
+      .then(r => (r.success ? r.data ?? [] : null), () => null)
+      .then(stats => { if (!cancelled) setResult({ key: `${attempt}:${key}`, stats }); });
+    return () => { cancelled = true; };
+  }, [key, attempt]);
+
+  const retry = useCallback(() => setAttempt(a => a + 1), []);
+
+  if (watchlist.length === 0) return null;
+
+  const loading = result.key !== request;
 
   return (
-    <section
-      style={{
-        marginBottom: 28,
-        padding: 16,
-        background: "var(--bg-surface)",
-        border: "1px solid var(--border-dim)",
-        borderRadius: 12,
-      }}
-    >
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 8,
-          marginBottom: 12,
-        }}
-      >
-        <Heart size={18} fill="var(--accent)" color="var(--accent)" />
-        <h2
-          style={{
-            fontSize: 14,
-            fontWeight: 700,
-            color: "var(--text-primary)",
-            margin: 0,
-          }}
-        >
-          {t.watchlist || "Watchlist"} ({watchlist.length})
-        </h2>
-      </div>
-
-      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-        {watchlist.map((name) => {
-          const playerData = players?.find((p) => p.name === name);
-          const delta = playerData?.delta ?? 0;
-
+    <section className="panel" aria-busy={loading}>
+      <h2 className="eyebrow panel-title">
+        <Heart size={12} fill="var(--accent)" color="var(--accent)" aria-hidden="true" />
+        {t.watchlist} ({watchlist.length})
+      </h2>
+      {!loading && result.stats === null && (
+        <p className="panel-note">
+          {t.watchFailed} <button className="btn-ghost retry-btn" onClick={retry}>{t.retry}</button>
+        </p>
+      )}
+      <ul className="panel-list">
+        {watchlist.map(name => {
+          const player = result.stats?.find(p => p.name === name);
           return (
-            <div
-              key={name}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                padding: "8px 12px",
-                background: "var(--bg-base)",
-                borderRadius: 8,
-                border: "1px solid var(--border-dim)",
-              }}
-            >
-              <Link
-                prefetch={false}
-                href={`/player/${encodeURIComponent(name)}`}
-                style={{
-                  flex: 1,
-                  fontSize: 13,
-                  fontWeight: 600,
-                  color: "var(--text-primary)",
-                  textDecoration: "none",
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                  whiteSpace: "nowrap",
-                }}
-              >
+            <li key={name} className="panel-row">
+              <Link prefetch={false} href={`/player/${encodeURIComponent(name)}`} className="player-link panel-name">
                 {name}
               </Link>
-
-              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                {playerData?.rating && (
-                  <div
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 4,
-                      fontSize: 12,
-                      fontWeight: 600,
-                      color: delta > 0 ? "var(--green)" : delta < 0 ? "var(--red)" : "var(--text-muted)",
-                    }}
-                  >
-                    {delta > 0 ? (
-                      <TrendingUp size={12} />
-                    ) : delta < 0 ? (
-                      <TrendingDown size={12} />
-                    ) : (
-                      <Minus size={12} />
-                    )}
-                    {delta > 0 ? "+" : ""}
-                    {delta !== 0 ? delta : playerData.rating}
-                  </div>
-                )}
-
-                <button
-                  onClick={() => removeFromWatchlist(name)}
-                  aria-label={`Remove ${name} from watchlist`}
-                  style={{
-                    background: "transparent",
-                    border: "none",
-                    cursor: "pointer",
-                    padding: 4,
-                    color: "var(--text-muted)",
-                    transition: "color 150ms",
-                  }}
-                  onMouseEnter={(e) => (e.currentTarget.style.color = "var(--red)")}
-                  onMouseLeave={(e) => (e.currentTarget.style.color = "var(--text-muted)")}
-                >
-                  <Heart size={14} fill="var(--accent)" />
-                </button>
-              </div>
-            </div>
+              {player ? (
+                <>
+                  <span className="region-tag">{player.region}</span>
+                  <span className="panel-num">{player.rating.toLocaleString(locale)}</span>
+                  <Delta value={player.delta} />
+                </>
+              ) : (
+                <span className="panel-note">{loading ? "…" : result.stats ? t.notRanked : "—"}</span>
+              )}
+              <button className="btn-remove icon-btn" onClick={() => removeFromWatchlist(name)} aria-label={`${t.removeWatch}: ${name}`}>
+                <Heart size={14} fill="var(--accent)" />
+              </button>
+            </li>
           );
         })}
-      </div>
+      </ul>
     </section>
   );
 }
