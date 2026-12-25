@@ -36,6 +36,8 @@ npx vitest path/to/test.test.ts  # Run a single test file
 - **Styling**: CSS design tokens in `app/globals.css` + Tailwind CSS v4 via PostCSS.
 - **i18n**: `lib/i18n.ts` for internationalization (`Locale = 'en' | 'it'`).
 - **Patch text**: `components/PatchBlocks.tsx` boxes "Dev Comment" paragraphs, titles the card a list refers to and labels `Old:`/`New:` items.
+- **Player URLs**: one per player (`findPlayer`); other capitalisations 308, never-seen names 404, a database failure never 404s. Player pages and their queries revalidate every 2 hours (Vercel Active CPU is the tight limit).
+- **Old URLs**: `/?region=&page=` redirect in `next.config.ts`.
 - **Player chart**: when the drawn points are all equal, `PlayerPageClient` shortens the chart and shows a "stable" note.
 - **Charts**: `recharts` for data visualization; `lucide-react` for icons.
 - **Analytics**: `@vercel/analytics` for usage tracking.
