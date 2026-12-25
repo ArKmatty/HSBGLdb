@@ -1,6 +1,9 @@
 import { supabaseAdmin } from '@/lib/supabase';
 import { getSiteBaseUrl } from '@/lib/home';
 
+// Rebuilt once a day
+export const revalidate = 86400;
+
 export default async function sitemap() {
   const cleanBaseUrl = getSiteBaseUrl();
   
@@ -28,16 +31,24 @@ export default async function sitemap() {
     },
   ];
 
-  // Limit player URLs to top 100 to prevent timeout
+  // Every ranked player, read in pages: PostgREST caps a response at 1000 rows
   let playerUrls: Array<{ url: string; lastModified: Date; changeFrequency: string; priority: number }> = [];
   try {
-    const { data: topPlayers } = await supabaseAdmin
-      .from('players')
-      .select('accountId, updated_at')
-      .order('rating', { ascending: false })
-      .limit(100);
+    const topPlayers: Array<{ accountId: string; updated_at: string }> = [];
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await supabaseAdmin
+        .from('players')
+        .select('accountId, updated_at')
+        .eq('in_top', true)
+        .order('region')
+        .order('accountId')
+        .range(from, from + 999);
+      if (error) throw error;
+      topPlayers.push(...data);
+      if (data.length < 1000) break;
+    }
 
-    if (topPlayers?.length) {
+    if (topPlayers.length) {
       const seen = new Set<string>();
       playerUrls = topPlayers
         .filter(p => {
