@@ -7,7 +7,7 @@ const rows = vi.hoisted(() => [
 ]);
 
 vi.mock('@/lib/supabase', () => {
-  const query = { select: () => query, in: () => query, eq: () => query, gte: () => query, order: async () => ({ data: rows, error: null }) };
+  const query = { select: () => query, in: () => query, eq: () => query, or: () => query, order: async () => ({ data: rows, error: null }) };
   return { supabaseAdmin: { from: () => query } };
 });
 vi.mock('next/cache', () => ({ unstable_cache: (fn: unknown) => fn }));

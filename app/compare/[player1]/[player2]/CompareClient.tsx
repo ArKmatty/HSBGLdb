@@ -4,7 +4,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { XAxis, YAxis, Tooltip, ResponsiveContainer, AreaChart, Area, CartesianGrid } from 'recharts';
 import { ChevronLeft, Trophy, Activity, Swords, AlertCircle, Loader2, GitCompare } from 'lucide-react';
 import Link from 'next/link';
-import { getPlayerHistory, getPlayerLive } from '@/app/actions/player';
+import { getPlayerHistory, lookupPlayer } from '@/app/actions/player';
 import { detectLocaleClient, translations } from '@/lib/i18n';
 import { computeStats, bucketizeHistory, pointsInRange } from '@/lib/stats';
 import { type TimeRange, TIME_RANGES, RANGE_MS } from '@/lib/chartUtils';
@@ -54,17 +54,17 @@ export default function ComparePage() {
     const name = index === 0 ? decodeURIComponent(player1 as string) : decodeURIComponent(player2 as string);
     setPlayers(prev => prev.map((p, i) => i === index ? { ...p, loading: true, error: null } : p) as [PlayerData, PlayerData]);
     try {
-      let region: string | undefined;
-      try {
-        const liveResult = await getPlayerLive(name);
-        if (liveResult.success && liveResult.live) {
-          region = liveResult.live.region;
-        }
-      } catch {
-        // Fall back to unfiltered history
+      const found = await lookupPlayer(name);
+      if (!found.success) throw new Error(found.error);
+      if (!found.player) {
+        setPlayers(prev => prev.map((p, i) => i === index ? { ...p, loading: false, error: 'unknown' } : p) as [PlayerData, PlayerData]);
+        return;
       }
 
-      const result = await getPlayerHistory(name, region);
+      // History is stored under the exact spelling
+      const { name: storedName, region } = found.player;
+      const result = await getPlayerHistory(storedName, region);
+      if (!result.success) throw new Error('History unavailable');
       const formatted = result.history.map((h: { rating: number; created_at: string }) => ({
           mmr: h.rating,
           date: new Date(h.created_at).toLocaleTimeString(locale === 'it' ? 'it-IT' : 'en-US', { hour: '2-digit', minute: '2-digit' }),
@@ -72,7 +72,7 @@ export default function ComparePage() {
           fullDate: h.created_at,
         }));
       const stats = computeStats(formatted);
-      setPlayers(prev => prev.map((p, i) => i === index ? { ...p, history: formatted, stats, loading: false } : p) as [PlayerData, PlayerData]);
+      setPlayers(prev => prev.map((p, i) => i === index ? { ...p, name: storedName, history: formatted, stats, loading: false } : p) as [PlayerData, PlayerData]);
     } catch {
       setPlayers(prev => prev.map((p, i) => i === index ? { ...p, loading: false, error: 'network' } : p) as [PlayerData, PlayerData]);
     }
@@ -85,7 +85,7 @@ export default function ComparePage() {
   }, [fetchPlayer]);
 
   const chartData = useMemo(() => {
-    const cutoff = timeRange === 'all' ? 0 : now - RANGE_MS[timeRange];
+    const cutoff = now - RANGE_MS[timeRange];
     const p1Raw = pointsInRange(players[0].history, cutoff, now);
     const p2Raw = pointsInRange(players[1].history, cutoff, now);
 
@@ -113,6 +113,7 @@ export default function ComparePage() {
   }, [players, timeRange, now]);
 
   const isLoading = players[0].loading || players[1].loading;
+  const unknown = players.filter(p => p.error === 'unknown');
   const hasError = players[0].error || players[1].error;
 
   return (
@@ -153,7 +154,7 @@ export default function ComparePage() {
             display: 'flex', alignItems: 'center', gap: 8, color: 'var(--red)', fontSize: 13, fontWeight: 500,
           }}>
             <AlertCircle size={16} />
-            {t.networkError}
+            {unknown.length ? unknown.map(p => `${t.notFound}: ${p.name}`).join(' · ') : t.networkError}
           </div>
         )}
 
@@ -172,6 +173,8 @@ export default function ComparePage() {
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--text-muted)', fontSize: 12 }}>
                   <Loader2 size={14} className="animate-spin" /> {t.loading}...
                 </div>
+              ) : p.error ? (
+                <span style={{ color: 'var(--text-muted)', fontSize: 12 }}>—</span>
               ) : (
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(80px, 1fr))', gap: 8 }}>
                   {[

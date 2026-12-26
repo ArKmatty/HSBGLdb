@@ -14,7 +14,7 @@ vi.mock('../supabase', () => {
 vi.mock('../snapshots', () => ({ getCurrentPlayers: stored }));
 vi.mock('next/cache', () => ({ unstable_cache: (fn: unknown) => fn }));
 
-import { findPlayer, getLeaderboardPage, getPlayerLiveStats } from '../blizzard';
+import { findPlayer, getLeaderboardPage } from '../blizzard';
 
 const player = (accountId: string, rating: number, rank = 1) => ({ accountId, rating, rank, rating_24h: rating - 10 });
 const json = (rows: unknown[]) => ({ ok: true, json: async () => ({ leaderboard: { rows } }) });
@@ -95,7 +95,7 @@ describe('movers, timestamps and player lookup', () => {
     const fetch = vi.fn();
     vi.stubGlobal('fetch', fetch);
     db.result = { data: [{ region: 'US', accountId: 'Bob_1', rating: 9000, rank: 4, in_top: true, updated_at: new Date().toISOString() }], error: null };
-    expect(await getPlayerLiveStats('bob_1')).toEqual({ region: 'US', accountid: 'Bob_1', rating: 9000, rank: 4 });
+    expect((await findPlayer('bob_1'))?.live).toEqual({ region: 'US', accountid: 'Bob_1', rating: 9000, rank: 4 });
     expect(db.pattern).toBe('bob\\_1'); // "_" is a wildcard for ILIKE
     expect(fetch).not.toHaveBeenCalled();
   });
@@ -103,15 +103,28 @@ describe('movers, timestamps and player lookup', () => {
   it('asks Blizzard only for a player the database lacks', async () => {
     vi.stubGlobal('fetch', blizzard(1));
     db.result = { data: [], error: null };
-    expect(await getPlayerLiveStats('P3')).toMatchObject({ accountid: 'p3', rank: 3, region: 'EU' });
-    expect(await getPlayerLiveStats('nobody')).toBeNull();
+    expect((await findPlayer('P3'))?.live).toMatchObject({ accountid: 'p3', rank: 3, region: 'EU' });
+    expect(await findPlayer('nobody')).toBeNull();
   });
 
   it('keeps a former player known, without live stats or a Blizzard call', async () => {
     const fetch = vi.fn();
     vi.stubGlobal('fetch', fetch);
     db.result = { data: [{ region: 'AP', accountId: 'Old', rating: 9000, rank: 4, in_top: false, updated_at: sync }], error: null };
-    expect(await findPlayer('old')).toEqual({ accountid: 'Old', region: 'AP', live: null });
+    expect(await findPlayer('old')).toEqual({ accountid: 'Old', region: 'AP', live: null, others: [] });
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('lists the same name in other regions, and keeps an old CN sync current', async () => {
+    const fetch = vi.fn();
+    vi.stubGlobal('fetch', fetch);
+    const row = (region: string, rating: number, updated_at: string) =>
+      ({ region, accountId: 'Sam', rating, rank: 5, in_top: true, updated_at });
+    const now = new Date().toISOString();
+    db.result = { data: [row('US', 9000, now), row('CN', 8000, sync), row('EU', 7000, sync)], error: null };
+    const found = await findPlayer('sam');
+    expect(found?.region).toBe('US');
+    expect(found?.others).toEqual([{ region: 'CN', rank: 5, rating: 8000 }]);
     expect(fetch).not.toHaveBeenCalled();
   });
 

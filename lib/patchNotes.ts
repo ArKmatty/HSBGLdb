@@ -25,6 +25,8 @@ export interface PatchNote extends PatchNoteSummary {
 const CACHE_SECONDS = 3600; // the sync runs every 2 hours
 const SUMMARY_COLUMNS = 'id, title, url, image_url, summary, published_at';
 
+const NOTHING_PUBLISHED = 'No published patch notes yet';
+
 // Queries throw so that a failed or empty read is never cached as "no patch notes"
 const queryList = unstable_cache(
   async (): Promise<PatchNoteSummary[]> => {
@@ -35,7 +37,7 @@ const queryList = unstable_cache(
       .order('published_at', { ascending: false })
       .limit(30);
     if (error) throw new Error(error.message);
-    if (!data?.length) throw new Error('No published patch notes yet');
+    if (!data?.length) throw new Error(NOTHING_PUBLISHED);
     return data;
   },
   ['patch-list'],
@@ -57,20 +59,16 @@ const queryOne = unstable_cache(
   { revalidate: CACHE_SECONDS, tags: ['patch-notes'] }
 );
 
+// Both throw when the database fails, so the last good page stays up instead of an empty one or a 404
 export async function getPatchNotes(): Promise<PatchNoteSummary[]> {
   try {
     return await queryList();
   } catch (err) {
-    console.error('[PatchNotes] List error:', err);
-    return [];
+    if (err instanceof Error && err.message === NOTHING_PUBLISHED) return [];
+    throw err;
   }
 }
 
 export async function getPatchNote(id: string): Promise<PatchNote | null> {
-  try {
-    return await queryOne(id);
-  } catch (err) {
-    console.error('[PatchNotes] Read error:', err);
-    return null;
-  }
+  return queryOne(id);
 }

@@ -1,5 +1,6 @@
 import { ImageResponse } from 'next/og';
 import { NextRequest } from 'next/server';
+import { safeDecode } from '@/lib/home';
 
 export const runtime = 'edge';
 
@@ -8,7 +9,7 @@ export async function GET(
   { params }: { params: Promise<{ name: string }> }
 ) {
   const { name } = await params;
-  const playerName = decodeURIComponent(name as string);
+  const playerName = safeDecode(name);
 
   const { searchParams } = new URL(request.url);
   const rating = searchParams.get('rating') || '0';

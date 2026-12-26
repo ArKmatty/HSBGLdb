@@ -27,11 +27,7 @@ const queryHistory = unstable_cache(
   { revalidate: 7200, tags: ['player-history'] } // the sync runs every 2 hours
 );
 
+/** Throws when the database fails: a page built without it would be cached as true. */
 export async function getPlayerHistory(accountId: string, region?: string | null): Promise<PlayerHistoryRow[]> {
-  try {
-    return await queryHistory(accountId, region);
-  } catch (err) {
-    console.error('[PlayerHistory] Fetch error:', err);
-    return [];
-  }
+  return queryHistory(accountId, region);
 }

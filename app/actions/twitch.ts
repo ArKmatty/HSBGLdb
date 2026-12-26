@@ -1,6 +1,7 @@
 "use server";
 import { unstable_cache } from 'next/cache';
 import { supabaseAdmin } from '@/lib/supabase';
+import { matchName } from '@/lib/matchName';
 import type { TwitchTokenResponse, TwitchStreamsResponse, TwitchLiveStatus } from '@/lib/types';
 
 const CLIENT_ID = process.env.TWITCH_CLIENT_ID;
@@ -17,30 +18,23 @@ const getTwitchAccessToken = unstable_cache(
       return null;
     }
 
-    try {
-      const response = await fetch(
-        'https://id.twitch.tv/oauth2/token',
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          body: new URLSearchParams({
-            client_id: CLIENT_ID,
-            client_secret: CLIENT_SECRET,
-            grant_type: 'client_credentials',
-          }),
-          cache: 'no-store',
-        }
-      );
-      if (!response.ok) {
-        console.error(`[Twitch] Token request failed: ${response.status}`);
-        return null;
+    // Throws on failure, so that a failed request is not cached for an hour
+    const response = await fetch(
+      'https://id.twitch.tv/oauth2/token',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({
+          client_id: CLIENT_ID,
+          client_secret: CLIENT_SECRET,
+          grant_type: 'client_credentials',
+        }),
+        cache: 'no-store',
       }
-      const data = await response.json() as TwitchTokenResponse;
-      return data.access_token;
-    } catch (e) {
-      console.error("[Twitch] Error fetching token:", e);
-      return null;
-    }
+    );
+    if (!response.ok) throw new Error(`Token request failed: ${response.status}`);
+    const data = await response.json() as TwitchTokenResponse;
+    return data.access_token;
   },
   ['twitch-access-token'],
   { revalidate: 3600 }
@@ -54,10 +48,10 @@ const getTwitchAccessToken = unstable_cache(
 export async function getTwitchLiveStatus(usernames: string[]) {
   if (!usernames || usernames.length === 0) return {};
 
-  const token = await getTwitchAccessToken();
-  if (!token || !CLIENT_ID) return {};
-
   try {
+    const token = await getTwitchAccessToken();
+    if (!token || !CLIENT_ID) return {};
+
     const params = new URLSearchParams();
     usernames.forEach(u => params.append('user_login', u));
     const response = await fetch(`https://api.twitch.tv/helix/streams?${params.toString()}`, {
@@ -101,11 +95,8 @@ export async function getTwitchLiveStatus(usernames: string[]) {
  */
 export async function getTwitchStatusForPlayer(accountId: string) {
     try {
-        const { data: socials } = await supabaseAdmin
-            .from('player_socials')
-            .select('twitchusername')
-            .ilike('accountid', accountId)
-            .single();
+        const query = supabaseAdmin.from('player_socials').select('twitchusername');
+        const { data: socials } = await matchName(query, 'accountid', accountId).limit(1).maybeSingle();
 
         if (socials?.twitchusername) {
             const liveMap = await getTwitchLiveStatus([socials.twitchusername]);
@@ -129,9 +120,10 @@ export async function getTwitchStatusForPlayer(accountId: string) {
  */
 const getAllSocials = unstable_cache(
   async () => {
-    const { data: socials } = await supabaseAdmin
+    const { data: socials, error } = await supabaseAdmin
       .from('player_socials')
       .select('accountid, twitchusername');
+    if (error) throw new Error(error.message);
     return socials || [];
   },
   ['player-socials'],

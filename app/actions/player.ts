@@ -1,6 +1,6 @@
 "use server";
 import { supabaseAdmin } from '@/lib/supabase';
-import { getPlayerLiveStats } from '@/lib/blizzard';
+import { findPlayer } from '@/lib/blizzard';
 import { getPlayerHistory as readHistory } from '@/lib/playerHistory';
 import { createRateLimiter } from '@/lib/rateLimit';
 
@@ -13,7 +13,12 @@ const allowSearch = createRateLimiter(30, 60_000);
 
 /** Player rating history, newest 500 snapshots in chronological order. */
 export async function getPlayerHistory(name: string, region?: string) {
-  return { success: true, history: await readHistory(name, region) };
+  try {
+    return { success: true, history: await readHistory(name, region) };
+  } catch (error) {
+    console.error('[PlayerHistory] Fetch error:', error);
+    return { success: false, history: [] };
+  }
 }
 
 /**
@@ -60,17 +65,17 @@ export async function searchPlayers(query: string): Promise<SearchPlayersResult>
 }
 
 /**
- * Retrieves live player stats from the Blizzard API.
+ * A player by name in any capitalisation: stored spelling and region, or null when never seen.
  * Read-only: history is written by the scheduled sync alone.
  * @param name - The player's account ID (battle tag)
  */
-export async function getPlayerLive(name: string) {
+export async function lookupPlayer(name: string) {
   try {
-    const live = await getPlayerLiveStats(name);
-    return { success: true, live };
+    const player = await findPlayer(name);
+    return { success: true, player: player && { name: player.accountid, region: player.region } };
   } catch (error) {
-    console.error("Live Action Error:", error);
-    return { success: false, error: "Live data unavailable" };
+    console.error('[LookupPlayer] Failed:', error);
+    return { success: false, error: 'Player data unavailable' };
   }
 }
 
@@ -92,7 +97,7 @@ export async function getWatchlistStats(names: string[]): Promise<{ success: boo
       .select('accountId, rating, rating_24h, region')
       .in('accountId', valid)
       .eq('in_top', true)
-      .gte('updated_at', new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString())
+      .or(`region.eq.CN,updated_at.gte."${new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()}"`)
       .order('rating', { ascending: false });
     if (error) throw new Error(error.message);
 

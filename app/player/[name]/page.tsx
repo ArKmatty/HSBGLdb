@@ -63,7 +63,7 @@ export default async function PlayerPage({ params }: Props) {
   const player = await loadPlayer(decodedName);
   if (!player) notFound();
 
-  const { accountid, live, region, history, stats, rating, peak } = player;
+  const { accountid, live, region, others, history, stats, rating, peak } = player;
   // One URL per player, whatever the capitalisation of the link
   if (accountid !== decodedName) permanentRedirect(`/player/${encodeURIComponent(accountid)}`);
 
@@ -94,7 +94,7 @@ export default async function PlayerPage({ params }: Props) {
         { name: accountid, url: `${baseUrl}/player/${encodeURIComponent(accountid)}` },
       ])} />
       <PlayerPageClient decodedName={accountid} initialData={initialData}>
-        <PlayerSummary name={accountid} region={region} rank={live?.rank ?? null} rating={rating} peak={peak} nearby={nearby} />
+        <PlayerSummary name={accountid} region={region} rank={live?.rank ?? null} rating={rating} peak={peak} nearby={nearby} others={others} />
       </PlayerPageClient>
     </>
   );

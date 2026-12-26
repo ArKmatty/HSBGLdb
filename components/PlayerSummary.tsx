@@ -10,9 +10,10 @@ interface PlayerSummaryProps {
   rating: number | null;
   peak: number;
   nearby: Array<{ accountId: string; rank: number; rating: number }>;
+  others: Array<{ region: string; rank: number; rating: number }>;
 }
 
-export default function PlayerSummary({ name, region, rank, rating, peak, nearby }: Readonly<PlayerSummaryProps>) {
+export default function PlayerSummary({ name, region, rank, rating, peak, nearby, others }: Readonly<PlayerSummaryProps>) {
   const t = useTranslations();
   const locale = useLocale() === 'it' ? 'it-IT' : 'en-US';
   const fill = (text: string, values: Record<string, string | number>) =>
@@ -26,6 +27,11 @@ export default function PlayerSummary({ name, region, rank, rating, peak, nearby
           : fill(t.summaryFormer, { name, region })}
         {peak > 0 && ` ${fill(t.summaryPeak, { peak: peak.toLocaleString(locale) })}`}
       </p>
+      {others.map(o => (
+        <p key={o.region} style={{ margin: '0 0 12px' }}>
+          {fill(t.summaryElsewhere, { name, rank: o.rank, region: o.region, mmr: o.rating.toLocaleString(locale) })}
+        </p>
+      ))}
       {nearby.length > 0 && (
         <>
           <h2 style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)', margin: '0 0 8px' }}>{t.nearby}</h2>

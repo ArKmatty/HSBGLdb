@@ -83,18 +83,18 @@ export default function PlayerPageClient({ decodedName, initialData, children }:
   }, [decodedName]);
 
   const chartData = useMemo(() => {
-    const cutoff = timeRange === 'all' ? 0 : currentTime - RANGE_MS[timeRange];
+    const cutoff = currentTime - RANGE_MS[timeRange];
     const filtered = pointsInRange(historyData, cutoff, currentTime);
     return bucketizeHistory(filtered, timeRange, liveData ?? undefined);
   }, [historyData, timeRange, liveData, currentTime]);
 
   // Same points the chart draws: a flat period gets a short chart and a note
   const isStable = useMemo(() => {
-    const cutoff = timeRange === 'all' ? 0 : currentTime - RANGE_MS[timeRange];
+    const cutoff = currentTime - RANGE_MS[timeRange];
     const drawn = pointsInRange(historyData, cutoff, currentTime);
     return drawn.length > 0 && drawn.every(point => point.mmr === (liveData?.rating ?? drawn[0].mmr));
   }, [historyData, timeRange, liveData, currentTime]);
-  const stableNote = { '24h': t.stable24h, '7d': t.stable7d, '30d': t.stable30d, all: t.stableAll }[timeRange];
+  const stableNote = { '24h': t.stable24h, '7d': t.stable7d, '30d': t.stable30d }[timeRange];
   const showChart = isStable || chartData.length > 1;
 
   const localeStr = locale === 'it' ? 'it-IT' : 'en-US';

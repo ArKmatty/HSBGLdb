@@ -1,17 +1,15 @@
-export type TimeRange = '24h' | '7d' | '30d' | 'all';
+export type TimeRange = '24h' | '7d' | '30d';
 
 export const TIME_RANGES: { key: TimeRange; label: string }[] = [
   { key: '24h', label: '24h' },
   { key: '7d', label: '7D' },
   { key: '30d', label: '30D' },
-  { key: 'all', label: 'All' },
 ];
 
 export const RANGE_MS: Record<TimeRange, number> = {
   '24h': 24 * 60 * 60 * 1000,
   '7d': 7 * 24 * 60 * 60 * 1000,
   '30d': 30 * 24 * 60 * 60 * 1000,
-  'all': Infinity,
 };
 
 export function formatXAxisDate(timestamp: number, range: TimeRange, locale: string): string {

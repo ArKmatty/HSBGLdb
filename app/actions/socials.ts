@@ -20,9 +20,8 @@ const SESSION_TTL = 60 * 60 * 24; // 24 hours
 
 const socialSubmissionSchema = z.object({
   playerName: z.string().min(1, "Player name is required").max(100, "Player name is too long"),
-  platform: z.enum(["twitch", "twitter", "youtube", "discord", "other"]),
+  platform: z.enum(["twitch", "twitter", "youtube", "discord"]),
   username: z.string().min(1, "Username is required").max(100, "Username is too long").regex(/^[a-zA-Z0-9_-]+$/, "Username can only contain letters, numbers, underscores, and hyphens"),
-  url: z.string().url("Invalid URL format").optional().or(z.literal("")),
 });
 
 function signSessionToken(secret: string): string {
@@ -54,13 +53,12 @@ interface SocialSubmission {
   playerName: string;
   platform: string;
   username: string;
-  url?: string;
 }
 
 /**
  * Submits a social link for a player (public form submission).
  * Creates a pending submission record for admin review.
- * @param data - Social link submission data with player name, platform, username, and URL
+ * @param data - Social link submission data with player name, platform and username
  * @returns Object with success status or error message
  */
 export async function submitSocialLink(data: SocialSubmission) {
@@ -81,15 +79,14 @@ export async function submitSocialLink(data: SocialSubmission) {
       return { success: false, error: "Username contains invalid characters." };
     }
 
-    const url = validated.data.url || buildPlatformUrl(validated.data.platform, sanitizedUsername);
 
     const { error } = await supabaseAdmin
       .from("social_submissions")
       .insert({
-        player_name: data.playerName,
-        platform: data.platform,
+        player_name: validated.data.playerName,
+        platform: validated.data.platform,
         username: sanitizedUsername,
-        url,
+        url: buildPlatformUrl(validated.data.platform, sanitizedUsername),
         status: "pending",
       });
 
@@ -294,11 +291,10 @@ async function isAdminAuthenticated(): Promise<boolean> {
   return verifySessionToken(auth.value, ADMIN_SECRET);
 }
 
-function buildPlatformUrl(platform: string, username: string): string {
-  const lower = platform.toLowerCase();
-  if (lower === "twitch") return `https://twitch.tv/${username}`;
-  if (lower === "youtube") return `https://youtube.com/@${username}`;
-  if (lower === "twitter" || lower === "x") return `https://x.com/${username}`;
-  if (lower === "discord") return username;
-  return `https://${lower}.com/${username}`;
+/** Discord names have no profile URL. */
+function buildPlatformUrl(platform: "twitch" | "twitter" | "youtube" | "discord", username: string): string | null {
+  if (platform === "twitch") return `https://twitch.tv/${username}`;
+  if (platform === "youtube") return `https://youtube.com/@${username}`;
+  if (platform === "twitter") return `https://x.com/${username}`;
+  return null;
 }

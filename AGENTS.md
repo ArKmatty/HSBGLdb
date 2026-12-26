@@ -27,7 +27,7 @@ npx vitest path/to/test.test.ts  # Run a single test file
 - **Data writes**: GitHub Actions runs `scripts/sync-leaderboard.mjs` (writes `leaderboard_history` and `players`) and `scripts/sync-patch-notes.mjs` (writes `patch_notes`); the app only reads them. A second weekly workflow runs `scripts/discover-socials.mjs`, which queues Twitch candidates in `social_submissions` as `pending` (`source` = `auto:*`; the form leaves `form`); its logs are public, so counts only.
 - **Leaderboard**: top 500 per region, 100 per page. Live Blizzard data with the database as fallback; CN is database only.
 - **Database**: schema in `supabase/migrations/` (applied by hand, in order). `players` = current state, `leaderboard_history` = rating changes only; both written by the `ingest_snapshot` SQL function.
-- **Player data**: rank and rating come from the database (`getPlayerLiveStats`), Blizzard only when the player is missing. Table and Top Movers come from the same rows (`getLeaderboardPage`).
+- **Player data**: rank and rating come from the database (`findPlayer`), Blizzard only when the player is missing. Table and Top Movers come from the same rows (`getLeaderboardPage`).
 - **Player search**: one hook, `lib/usePlayerSearch.ts`, over the `searchPlayers` action.
 - **Region codes**: `REGION_CODES` in `lib/home.ts` (the `.mjs` scripts keep their own copy).
 - **Data layer**: Supabase — `supabase` (anon key, client-safe, RLS-protected) + `supabaseAdmin` (service role, server-only, bypasses RLS) + Blizzard API (`lib/blizzard.ts`).

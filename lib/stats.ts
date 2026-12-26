@@ -65,9 +65,8 @@ export function bucketizeHistory(
     '24h': 2 * 60 * 60 * 1000,   // 2-hour buckets
     '7d': 6 * 60 * 60 * 1000,    // 6-hour buckets
     '30d': 24 * 60 * 60 * 1000,  // 1-day buckets
-    'all': 72 * 60 * 60 * 1000,  // 3-day buckets
   };
-  const bucketSize = BUCKET_MS[timeRange] || BUCKET_MS['all'];
+  const bucketSize = BUCKET_MS[timeRange] || BUCKET_MS['30d'];
 
   const aggregated: HistoryPoint[] = [];
   let bucketStart: number | null = null;

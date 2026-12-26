@@ -69,19 +69,11 @@ export default function AdminPage() {
     setPassword("");
   }
 
-  async function handleApprove(id: string) {
+  async function review(id: string, action: typeof approveSubmission) {
     setActionLoading(id);
-    await approveSubmission(id);
-    const data = await getPendingSubmissions();
-    if (data.success) {
-      setSubmissions(data.submissions || []);
-    }
-    setActionLoading(null);
-  }
-
-  async function handleReject(id: string) {
-    setActionLoading(id);
-    await rejectSubmission(id);
+    setFetchError(null);
+    const result = await action(id);
+    if (!result.success) setFetchError(result.error || "Action failed.");
     const data = await getPendingSubmissions();
     if (data.success) {
       setSubmissions(data.submissions || []);
@@ -310,7 +302,7 @@ export default function AdminPage() {
 
                 <div style={{ display: "flex", gap: 6 }}>
                   <button
-                    onClick={() => handleApprove(s.id)}
+                    onClick={() => review(s.id, approveSubmission)}
                     disabled={actionLoading === s.id}
                     style={{
                       padding: "8px 12px",
@@ -330,7 +322,7 @@ export default function AdminPage() {
                     Approve
                   </button>
                   <button
-                    onClick={() => handleReject(s.id)}
+                    onClick={() => review(s.id, rejectSubmission)}
                     disabled={actionLoading === s.id}
                     style={{
                       padding: "8px 12px",

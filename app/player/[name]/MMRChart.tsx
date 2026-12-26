@@ -28,7 +28,7 @@ export default function MMRChart({ historyData, timeRange, locale, loadingHistor
   const t = useTranslations();
 
   const chartData = useMemo(() => {
-    const cutoff = timeRange === 'all' ? 0 : currentTime - RANGE_MS[timeRange];
+    const cutoff = currentTime - RANGE_MS[timeRange];
     return pointsInRange(historyData, cutoff, currentTime);
   }, [historyData, timeRange, currentTime]);
 
