@@ -9,6 +9,8 @@ export function detectLocaleClient(): Locale {
 export const translations = {
   en: {
     leaderboard: "Leaderboard",
+    boardTitle: "Hearthstone Battlegrounds Leaderboard",
+    backTo: "Back to",
     patches: "Patches",
     allRegions: "All",
     region: "Region",
@@ -128,6 +130,8 @@ export const translations = {
   },
   it: {
     leaderboard: "Classifica",
+    boardTitle: "Classifica Hearthstone Battaglia",
+    backTo: "Torna a",
     patches: "Patch",
     allRegions: "Tutte",
     region: "Regione",

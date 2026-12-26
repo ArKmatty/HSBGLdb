@@ -1,13 +1,13 @@
 "use client";
 import { useEffect, useState, useMemo, useCallback } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams } from 'next/navigation';
 import { XAxis, YAxis, Tooltip, ResponsiveContainer, AreaChart, Area, CartesianGrid } from 'recharts';
 import { ChevronLeft, Trophy, Activity, Swords, AlertCircle, Loader2, GitCompare } from 'lucide-react';
 import Link from 'next/link';
 import { getPlayerHistory, lookupPlayer } from '@/app/actions/player';
-import { detectLocaleClient, translations } from '@/lib/i18n';
+import { useLocale, useTranslations } from '@/lib/locale';
 import { computeStats, bucketizeHistory, pointsInRange } from '@/lib/stats';
-import { type TimeRange, TIME_RANGES, RANGE_MS } from '@/lib/chartUtils';
+import { type TimeRange, TIME_RANGES, RANGE_MS, uniqueTicks } from '@/lib/chartUtils';
 import ScrollToTop from '@/components/ScrollToTop';
 import { ChartSkeleton } from '@/components/Skeleton';
 
@@ -30,25 +30,14 @@ const COLORS = ['var(--accent)', 'var(--purple)'];
 
 export default function ComparePage() {
   const { player1, player2 } = useParams();
-  const router = useRouter();
-  const [locale] = useState(() => detectLocaleClient());
-  const t = translations[locale];
+  const locale = useLocale();
+  const t = useTranslations();
   const [timeRange, setTimeRange] = useState<TimeRange>('7d');
   const [now] = useState(() => Date.now());
   const [players, setPlayers] = useState<[PlayerData, PlayerData]>([
     { name: decodeURIComponent(player1 as string), history: [], stats: { peak: 0, games: 0, gain7d: 0 }, loading: true, error: null },
     { name: decodeURIComponent(player2 as string), history: [], stats: { peak: 0, games: 0, gain7d: 0 }, loading: true, error: null },
   ]);
-
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        router.push('/');
-      }
-    };
-    document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [router]);
 
   const fetchPlayer = useCallback(async (index: 0 | 1) => {
     const name = index === 0 ? decodeURIComponent(player1 as string) : decodeURIComponent(player2 as string);
@@ -67,7 +56,7 @@ export default function ComparePage() {
       if (!result.success) throw new Error('History unavailable');
       const formatted = result.history.map((h: { rating: number; created_at: string }) => ({
           mmr: h.rating,
-          date: new Date(h.created_at).toLocaleTimeString(locale === 'it' ? 'it-IT' : 'en-US', { hour: '2-digit', minute: '2-digit' }),
+          date: h.created_at,
           timestamp: new Date(h.created_at).getTime(),
           fullDate: h.created_at,
         }));
@@ -76,7 +65,7 @@ export default function ComparePage() {
     } catch {
       setPlayers(prev => prev.map((p, i) => i === index ? { ...p, loading: false, error: 'network' } : p) as [PlayerData, PlayerData]);
     }
-  }, [player1, player2, locale]);
+  }, [player1, player2]);
 
   useEffect(() => {
     void (async () => {
@@ -112,6 +101,7 @@ export default function ComparePage() {
     });
   }, [players, timeRange, now]);
 
+  const formatDay = (ts: number) => new Date(ts).toLocaleDateString(locale === 'it' ? 'it-IT' : 'en-US', { month: 'short', day: 'numeric' });
   const isLoading = players[0].loading || players[1].loading;
   const unknown = players.filter(p => p.error === 'unknown');
   const hasError = players[0].error || players[1].error;
@@ -119,7 +109,7 @@ export default function ComparePage() {
   return (
     <div style={{ minHeight: '100dvh', background: 'var(--bg-base)' }}>
 
-      <div style={{ maxWidth: 'var(--page-width)', margin: '0 auto', padding: '20px 20px 64px' }}>
+      <div style={{ maxWidth: 'var(--page-width)', margin: '0 auto', padding: '20px 16px 64px' }}>
         <Link
           className="link-muted"
           href={`/player/${encodeURIComponent(players[0].name)}`}
@@ -129,7 +119,7 @@ export default function ComparePage() {
           }}
         >
           <ChevronLeft size={16} />
-          {t.backToLeaderboard}
+          {t.backTo} {players[0].name}
         </Link>
 
         <div style={{
@@ -237,7 +227,8 @@ export default function ComparePage() {
                     dataKey="timestamp" type="number" scale="time"
                     domain={['dataMin', 'dataMax']} stroke="var(--text-muted)"
                     fontSize={11} tickLine={false} axisLine={false} dy={10} fontWeight={500}
-                    tickFormatter={(ts: number) => new Date(ts).toLocaleDateString(locale === 'it' ? 'it-IT' : 'en-US', { month: 'short', day: 'numeric' })}
+                    tickFormatter={formatDay}
+                    ticks={uniqueTicks(chartData.map(d => d.timestamp), formatDay)}
                   />
                   <YAxis
                     domain={['dataMin - 150', 'dataMax + 150']}

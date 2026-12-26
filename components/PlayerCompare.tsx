@@ -50,19 +50,16 @@ export default function PlayerCompare({ currentName }: { currentName: string }) 
     setError(null);
   }, []);
 
-  if (!open) {
-    return (
-      <button
-        className="btn-ghost action-btn"
-        onClick={() => setOpen(true)}
-      >
-        <GitCompare size={14} />
-        {t.compare}
-      </button>
-    );
-  }
-
   return (
+    <>
+    <button
+      className="btn-ghost action-btn"
+      onClick={() => setOpen(true)}
+    >
+      <GitCompare size={14} />
+      {t.compare}
+    </button>
+    {open && (
     <div
       ref={trapRef}
       role="dialog"
@@ -113,7 +110,7 @@ export default function PlayerCompare({ currentName }: { currentName: string }) 
           </button>
         </div>
 
-        <div style={{
+        <div className="field" style={{
           display: 'flex',
           alignItems: 'center',
           gap: 8,
@@ -272,9 +269,11 @@ export default function PlayerCompare({ currentName }: { currentName: string }) 
           }}
         >
           {loading && <Loader2 size={16} className="animate-spin" />}
-          Compare MMR
+          {t.compare} MMR
         </button>
       </div>
     </div>
+    )}
+    </>
   );
 }

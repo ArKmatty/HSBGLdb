@@ -248,7 +248,7 @@ a { text-decoration: none; color: inherit; }
   padding: 1px 5px;
   border: 1px solid var(--border-mid);
   border-radius: 4px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   color: var(--text-secondary);
 }
@@ -276,13 +276,13 @@ a { text-decoration: none; color: inherit; }
 .patch-content .dev-comment p:last-child { margin-bottom: 0; }
 
 /* ── Patch pages ── */
-.page { max-width: var(--page-width); margin: 0 auto; padding: 24px 20px 64px; }
+.page { max-width: var(--page-width); margin: 0 auto; padding: 24px 16px 64px; }
 .patch-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
 .patch-card { display: flex; flex-direction: column; overflow: hidden; background: var(--bg-surface); border-radius: var(--radius-lg); }
 .patch-card-image { aspect-ratio: 16 / 9; display: flex; align-items: center; justify-content: center; background: var(--bg-elevated) center / cover no-repeat; font-size: 48px; font-weight: 600; color: var(--text-muted); }
 .patch-card-body { display: flex; flex-direction: column; gap: 8px; padding: 16px 18px 20px; }
 .patch-card-body time { font-size: 13px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
-.patch-card-body h2 { margin: 0; font-size: 17px; line-height: 1.3; color: var(--text-primary); }
+.patch-card-body h2 { margin: 0; font-weight: 600; font-size: 17px; line-height: 1.3; color: var(--text-primary); }
 .patch-card-body p { margin: 0; font-size: 14px; line-height: 1.55; color: var(--text-secondary); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 @media (min-width: 800px) {
   .patch-card.is-latest { grid-column: 1 / -1; display: grid; grid-template-columns: 3fr 2fr; }
@@ -331,6 +331,7 @@ button.btn-remove.icon-btn { border: 0; background: transparent; }
 .board-table th { padding: 0; text-align: left; background: var(--bg-elevated); }
 .board-table th:first-child { width: 92px; }
 .board-table th.num { width: 132px; }
+.board-table.has-region th:first-child { width: 128px; }
 .board-table td { padding: 6px 16px; height: 44px; }
 .board-table tbody tr { border-top: 1px solid var(--border-dim); }
 .board-table .num { text-align: right; font-variant-numeric: tabular-nums; }
@@ -347,15 +348,23 @@ th[aria-sort="descending"] .sort-btn { color: var(--text-primary); }
 @media (max-width: 768px) {
   .show-mobile-block { display: block; }
   .board-table th:first-child { width: 80px; }
+  .board-table.has-region th:first-child { width: 108px; }
   .board-table th.num { width: 92px; }
   .is-top3 .rank-num { padding: 3px 6px; }
   .board-table td { padding: 6px 8px; }
   .sort-btn { padding: 10px 8px; }
 }
 
-/* Phones: three rows per panel so the table starts sooner, and no floating button over the rows */
+/* Phones: short panels so the table starts sooner */
 @media (max-width: 768px) {
-  .panel-list { max-height: 108px; }
+  /* 2.75 rows: the cut row shows the list scrolls */
+  .panel-list { max-height: 100px; }
+  /* 16px stops iOS from zooming into a focused field */
+  input, select, textarea { font-size: 16px !important; }
+}
+
+/* The floating links need the page side margin; the footer has both anyway */
+@media (max-width: 1199px) {
   a.github-link { display: none !important; }
 }
 

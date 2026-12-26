@@ -5,7 +5,7 @@ import { XAxis, YAxis, Tooltip, ResponsiveContainer, AreaChart, Area } from 'rec
 import { pointsInRange } from '@/lib/stats';
 import { ChartSkeleton } from '@/components/Skeleton';
 import { useTranslations } from '@/lib/locale';
-import { type TimeRange, formatXAxisDate, formatTooltipDate, RANGE_MS } from '@/lib/chartUtils';
+import { type TimeRange, formatXAxisDate, formatTooltipDate, RANGE_MS, uniqueTicks } from '@/lib/chartUtils';
 
 interface HistoryPoint {
   mmr: number;
@@ -34,18 +34,21 @@ export default function MMRChart({ historyData, timeRange, locale, loadingHistor
 
   const xAxisTicks = useMemo(() => {
     const maxTicks = 6;
-    const data = chartData.filter(d => !d.isLive);
-    if (data.length <= maxTicks) return data.map(d => d.timestamp);
+    const data = uniqueTicks(
+      chartData.filter(d => !d.isLive).map(d => d.timestamp),
+      ts => formatXAxisDate(ts, timeRange, locale),
+    );
+    if (data.length <= maxTicks) return data;
     const step = Math.ceil(data.length / maxTicks);
     const ticks: number[] = [];
     for (let i = 0; i < data.length; i += step) {
-      ticks.push(data[i].timestamp);
+      ticks.push(data[i]);
     }
-    if (ticks[ticks.length - 1] !== data[data.length - 1].timestamp) {
-      ticks.push(data[data.length - 1].timestamp);
+    if (ticks[ticks.length - 1] !== data[data.length - 1]) {
+      ticks.push(data[data.length - 1]);
     }
     return ticks;
-  }, [chartData]);
+  }, [chartData, timeRange, locale]);
 
   if (loadingHistory) {
     return <ChartSkeleton />;

@@ -21,11 +21,26 @@ export function formatXAxisDate(timestamp: number, range: TimeRange, locale: str
     const today = new Date();
     const yesterday = new Date(today);
     yesterday.setDate(today.getDate() - 1);
-    if (d.toDateString() === today.toDateString()) return 'Today';
-    if (d.toDateString() === yesterday.toDateString()) return 'Yesterday';
+    const relative = (days: number) => {
+      const word = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(days, 'day');
+      return word[0].toUpperCase() + word.slice(1);
+    };
+    if (d.toDateString() === today.toDateString()) return relative(0);
+    if (d.toDateString() === yesterday.toDateString()) return relative(-1);
     return d.toLocaleDateString(locale === 'it' ? 'it-IT' : 'en-US', { weekday: 'short' });
   }
   return d.toLocaleDateString(locale === 'it' ? 'it-IT' : 'en-US', { month: 'short', day: 'numeric' });
+}
+
+/** One tick per label, so a day with several points is named once. */
+export function uniqueTicks(timestamps: number[], format: (ts: number) => string): number[] {
+  const seen = new Set<string>();
+  return timestamps.filter(ts => {
+    const label = format(ts);
+    if (seen.has(label)) return false;
+    seen.add(label);
+    return true;
+  });
 }
 
 export function formatTooltipDate(timestamp: number, locale: string): string {

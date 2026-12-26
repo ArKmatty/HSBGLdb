@@ -58,6 +58,7 @@ export default function AchievementBadges({ currentRank, gamesPlayed, gain7d }: 
 
   const unlockedCount = achievements.filter(a => a.unlocked).length;
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const hovered = achievements.find(a => a.id === hoveredId);
 
   return (
     <div style={{ marginBottom: 28 }}>
@@ -76,10 +77,10 @@ export default function AchievementBadges({ currentRank, gamesPlayed, gain7d }: 
       </div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, position: 'relative' }}>
         {achievements.map(a => (
-          <div
+          <button
+            type="button"
             key={a.id}
             className={a.unlocked ? 'badge is-unlocked' : 'badge'}
-            role="img"
             aria-label={`${a.label}: ${a.unlocked ? t.unlocked : t.locked} - ${a.hint}`}
             style={{
               display: 'inline-flex',
@@ -92,57 +93,45 @@ export default function AchievementBadges({ currentRank, gamesPlayed, gain7d }: 
               color: a.unlocked ? a.color : 'var(--text-muted)',
               fontSize: 11,
               fontWeight: 600,
-                            cursor: a.unlocked ? 'default' : 'help',
+              fontFamily: 'inherit',
+              cursor: a.unlocked ? 'default' : 'help',
               ['--badge' as string]: a.color,
-              position: 'relative',
             }}
             onMouseEnter={() => setHoveredId(a.id)}
             onMouseLeave={() => setHoveredId(null)}
+            onFocus={() => setHoveredId(a.id)}
+            onBlur={() => setHoveredId(null)}
+            onClick={() => setHoveredId(a.id)}
           >
             {!a.unlocked && <Lock size={10} style={{ opacity: 0.7 }} />}
             {a.icon}
             {a.label}
 
-            {/* Tooltip for locked achievements */}
-            {!a.unlocked && hoveredId === a.id && (
-              <div
-                style={{
-                  position: 'absolute',
-                  bottom: 'calc(100% + 8px)',
-                  left: '50%',
-                  transform: 'translateX(-50%)',
-                  padding: '6px 10px',
-                  background: 'var(--bg-elevated)',
-                  border: '1px solid var(--border-mid)',
-                  borderRadius: 6,
-                  fontSize: 11,
-                  fontWeight: 500,
-                  color: 'var(--text-secondary)',
-                  whiteSpace: 'nowrap',
-                  boxShadow: '0 4px 12px rgba(0,0,0,0.3)',
-                  zIndex: 10,
-                  pointerEvents: 'none',
-                }}
-              >
-                {a.hint}
-                {/* Arrow */}
-                <div
-                  style={{
-                    position: 'absolute',
-                    top: '100%',
-                    left: '50%',
-                    transform: 'translateX(-50%)',
-                    width: 0,
-                    height: 0,
-                    borderLeft: '5px solid transparent',
-                    borderRight: '5px solid transparent',
-                    borderTop: `5px solid var(--border-mid)`,
-                  }}
-                />
-              </div>
-            )}
-          </div>
+          </button>
         ))}
+        {/* One hint under the row, so it never leaves a narrow screen */}
+        {hovered && !hovered.unlocked && (
+          <div
+            style={{
+              position: 'absolute',
+              top: 'calc(100% + 6px)',
+              left: 0,
+              maxWidth: '100%',
+              padding: '6px 10px',
+              background: 'var(--bg-elevated)',
+              border: '1px solid var(--border-mid)',
+              borderRadius: 6,
+              fontSize: 11,
+              fontWeight: 500,
+              color: 'var(--text-secondary)',
+              boxShadow: 'var(--shadow-md)',
+              zIndex: 10,
+              pointerEvents: 'none',
+            }}
+          >
+            {hovered.hint}
+          </div>
+        )}
       </div>
     </div>
   );

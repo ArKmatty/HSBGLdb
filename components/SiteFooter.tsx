@@ -8,7 +8,7 @@ export default function SiteFooter() {
       style={{
         borderTop: '1px solid var(--border-dim)',
         background: 'var(--bg-surface)',
-        padding: '32px 20px',
+        padding: '32px 0',
         marginTop: 'auto',
       }}
     >
@@ -16,6 +16,7 @@ export default function SiteFooter() {
          style={{
            maxWidth: 'var(--page-width)',
            margin: '0 auto',
+           padding: '0 16px',
            display: 'flex',
            justifyContent: 'space-between',
            alignItems: 'center',

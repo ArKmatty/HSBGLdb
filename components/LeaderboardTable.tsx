@@ -187,7 +187,7 @@ export default function LeaderboardTable({ players, showRegion = false, twitchSt
 
   return (
     <div className="board">
-      <table className="board-table" aria-label={t.ranking}>
+      <table className={showRegion ? 'board-table has-region' : 'board-table'} aria-label={t.ranking}>
         <thead>
           <tr>
             {columns.map(({ key, label, className }) => (

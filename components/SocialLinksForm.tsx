@@ -181,11 +181,10 @@ export default function SocialLinksForm({ playerName }: { playerName: string }) 
                   <label htmlFor="username-input" style={{ display: "block", fontSize: 11, fontWeight: 600, color: "var(--text-muted)", marginBottom: 6 }}>
                     {t.username}
                   </label>
-                  <div style={{
+                  <div className="field" style={{
                     display: "flex",
                     alignItems: "center",
                     background: "var(--bg-elevated)",
-                    border: "1px solid var(--border-mid)",
                     borderRadius: 8,
                     overflow: "hidden",
                   }}>

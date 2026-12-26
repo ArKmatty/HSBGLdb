@@ -81,7 +81,7 @@ export default function SiteNav() {
   return (
     <>
       <nav style={{ position: 'sticky', top: 0, zIndex: 50, background: 'var(--bg-surface)', borderBottom: '1px solid var(--border-dim)' }}>
-        <div style={{ maxWidth: 'var(--page-width)', margin: '0 auto', padding: '0 12px', display: 'flex', alignItems: 'center', gap: 8, height: 56 }}>
+        <div style={{ maxWidth: 'var(--page-width)', margin: '0 auto', padding: '0 16px', display: 'flex', alignItems: 'center', gap: 8, height: 56 }}>
           <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }} aria-label="HSBGLdb">
             <Image src="/logo.png" alt="" width={28} height={28} style={{ objectFit: 'contain', borderRadius: 6 }} />
             <span className="brand-name">HSBGLdb</span>

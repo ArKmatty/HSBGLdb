@@ -205,12 +205,6 @@ export default function PlayerPageClient({ decodedName, initialData, children }:
                 ) : (
                   <span>{t.bgStats}</span>
                 )}
-                {liveData && (
-                  <span style={{ color: 'var(--green)', fontWeight: 600 }}>
-                    <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--green)' }} />
-                    Live
-                  </span>
-                )}
                 {twitchData?.username && (
                   <a href={`https://twitch.tv/${twitchData.username}`} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--twitch)' }}>
                     twitch.tv/{twitchData.username}
