@@ -30,6 +30,9 @@ export default function SiteFooter() {
             </span>
           </div>
          <div style={{ display: 'flex', gap: 16, fontSize: 12 }}>
+           <a href="https://ko-fi.com/arkmattydev" target="_blank" rel="noopener noreferrer" className="footer-link">
+             <T k="buyCoffee" />
+           </a>
            <Link
              href="https://github.com/ArKmatty/HSBGLdb"
              target="_blank"
