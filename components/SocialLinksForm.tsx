@@ -146,10 +146,10 @@ export default function SocialLinksForm({ playerName }: { playerName: string }) 
             ) : (
               <form onSubmit={handleSubmit}>
                 <div style={{ marginBottom: 16 }}>
-                  <label htmlFor="platform-select" style={{ display: "block", fontSize: 11, fontWeight: 600, color: "var(--text-muted)", marginBottom: 6 }}>
+                  <span id="platform-label" style={{ display: "block", fontSize: 11, fontWeight: 600, color: "var(--text-muted)", marginBottom: 6 }}>
                     {t.platform}
-                  </label>
-                  <div role="radiogroup" aria-label={t.platform} style={{ display: "flex", gap: 6 }}>
+                  </span>
+                  <div role="radiogroup" aria-labelledby="platform-label" style={{ display: "flex", gap: 6 }}>
                     {PLATFORMS.map(p => (
                       <button
                         key={p.key}
@@ -204,7 +204,7 @@ export default function SocialLinksForm({ playerName }: { playerName: string }) 
                       type="text"
                       value={username}
                       onChange={e => setUsername(e.target.value)}
-                      placeholder={selectedPlatform?.key === "discord" ? "username#0000" : "username"}
+                      placeholder={selectedPlatform?.key === "discord" ? "user.name" : "username"}
                       required
                       style={{
                         flex: 1,

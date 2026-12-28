@@ -17,10 +17,12 @@ export async function GET(
   const region = searchParams.get('region') || 'EU';
   const peak = searchParams.get('peak') || '0';
 
-  // Use Google Fonts Inter
+  // Use Google Fonts Inter; without it the image falls back to the default font
   const Inter = await fetch(
     'https://fonts.gstatic.com/s/inter/v12/UcCO3FwrK3iLTeHuS_fvQtMwCp50KnMw2boKoduKmMEVuLyfAZ9hjp-Ek-_EeA.woff'
-  ).then((res) => res.arrayBuffer());
+  )
+    .then((res) => (res.ok ? res.arrayBuffer() : null))
+    .catch(() => null);
 
   const formatNumber = (num: string) => {
     const n = parseInt(num, 10);

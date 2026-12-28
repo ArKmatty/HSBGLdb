@@ -21,7 +21,13 @@ const SESSION_TTL = 60 * 60 * 24; // 24 hours
 const socialSubmissionSchema = z.object({
   playerName: z.string().min(1, "Player name is required").max(100, "Player name is too long"),
   platform: z.enum(["twitch", "twitter", "youtube", "discord"]),
-  username: z.string().min(1, "Username is required").max(100, "Username is too long").regex(/^[a-zA-Z0-9_-]+$/, "Username can only contain letters, numbers, underscores, and hyphens"),
+  username: z.string().min(1, "Username is required").max(100, "Username is too long"),
+}).superRefine(({ platform, username }, ctx) => {
+  // Discord names allow periods and no hyphens
+  const [allowed, message] = platform === "discord"
+    ? [/^[a-zA-Z0-9_.]+$/, "Username can only contain letters, numbers, underscores, and periods"]
+    : [/^[a-zA-Z0-9_-]+$/, "Username can only contain letters, numbers, underscores, and hyphens"];
+  if (!allowed.test(username)) ctx.addIssue({ code: "custom", path: ["username"], message });
 });
 
 function signSessionToken(secret: string): string {

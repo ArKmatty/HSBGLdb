@@ -54,7 +54,7 @@ export default function GlobalError({
           </h2>
           <p style={{
             fontSize: 14,
-            color: '#4a4d5e',
+            color: '#8b8fa3',
             marginBottom: 24,
           }}>
             A critical error occurred. Please try again.

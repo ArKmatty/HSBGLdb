@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
-import { Search, Sun, Moon } from 'lucide-react';
+import { Search, Sun, Moon, X } from 'lucide-react';
 import { useState, useCallback, useRef, useEffect, useSyncExternalStore } from 'react';
 import { EmptyState } from './EmptyState';
 import { useFocusTrap } from '@/lib/useFocusTrap';
@@ -134,9 +134,14 @@ export default function SiteNav() {
               maxWidth: 440,
             }}
           >
-            <h3 id="search-modal-title" style={{ margin: '0 0 12px', fontSize: 14, fontWeight: 600, color: 'var(--text-primary)' }}>
-              {t.searchPlayers}
-            </h3>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+              <h3 id="search-modal-title" style={{ margin: 0, fontSize: 14, fontWeight: 600, color: 'var(--text-primary)' }}>
+                {t.searchPlayers}
+              </h3>
+              <button type="button" className="btn-clear icon-btn" style={{ border: 'none' }} onClick={closeSearch} aria-label={t.closeSearch}>
+                <X size={18} aria-hidden="true" />
+              </button>
+            </div>
             <div
               className="field"
               style={{

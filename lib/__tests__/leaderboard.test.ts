@@ -27,6 +27,9 @@ const blizzard = (pages: number) => vi.fn(async (url: string) => {
   }));
 });
 
+// An error status, not a rejection: a rejected fetch is retried after the test ends, on the real network
+const down = () => vi.fn(async () => ({ ok: false, status: 503 }));
+
 beforeEach(() => { stored.mockReset(); stored.mockResolvedValue([]); });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -41,7 +44,7 @@ describe('leaderboard pages', () => {
   });
 
   it('ranks the combined board by rating and keeps the region', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('down'); }));
+    vi.stubGlobal('fetch', down());
     stored.mockImplementation(async (region: string) => region === 'EU'
       ? [player('a', 100, 1), player('b', 50, 2)] : [player('c', 80, 1)]);
     const { players } = await getLeaderboardPage(['EU', 'US'], 1);
@@ -57,7 +60,7 @@ describe('leaderboard pages', () => {
   });
 
   it('throws instead of returning an empty board when both sources fail', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('down'); }));
+    vi.stubGlobal('fetch', down());
     await expect(getLeaderboardPage(['EU'], 1)).rejects.toThrow();
     stored.mockRejectedValue(new Error('db down'));
     await expect(getLeaderboardPage(['CN'], 1)).rejects.toThrow();
@@ -68,7 +71,7 @@ describe('movers, timestamps and player lookup', () => {
   const sync = '2026-12-25T00:00:00.000Z';
 
   it('takes movers and fallers of every region from the same rows as the table', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('down'); }));
+    vi.stubGlobal('fetch', down());
     stored.mockImplementation(async (region: string) => [
       { accountId: `${region}up`, rating: 9000, rank: 1, rating_24h: region === 'US' ? 8000 : 8900, updated_at: sync },
       { accountId: `${region}down`, rating: 8000, rank: 2, rating_24h: 8050, updated_at: sync },
