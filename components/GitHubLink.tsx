@@ -34,7 +34,7 @@ export default function GitHubLink() {
       </a>
       <Link
         className="github-link"
-        href="https://github.com/ArKmatty/HSBGLdb"
+        href="https://github.com/mattymnt/HSBGLdb"
         target="_blank"
         rel="noopener noreferrer"
         aria-label={t.github}

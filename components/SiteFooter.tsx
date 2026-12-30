@@ -35,7 +35,7 @@ export default function SiteFooter() {
              <T k="buyCoffee" />
            </a>
            <Link
-             href="https://github.com/ArKmatty/HSBGLdb"
+             href="https://github.com/mattymnt/HSBGLdb"
              target="_blank"
              rel="noopener noreferrer"
              className="footer-link"
