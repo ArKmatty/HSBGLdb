@@ -15,6 +15,7 @@ const formatAge = (s: number) => {
 
 interface Props {
   slug: string;
+  page: number;
   from: number;
   to: number;
   total: number;
@@ -23,7 +24,7 @@ interface Props {
 }
 
 /** Region selector plus one line of real figures: "EU · 1–100 of 500 · updated 40m". */
-export default function LeaderboardHeader({ slug, from, to, total, updatedAt, syncedAt }: Props) {
+export default function LeaderboardHeader({ slug, page, from, to, total, updatedAt, syncedAt }: Props) {
   const t = useTranslations();
   const router = useRouter();
   const [refreshing, startRefresh] = useTransition();
@@ -43,6 +44,9 @@ export default function LeaderboardHeader({ slug, from, to, total, updatedAt, sy
     <header style={{ marginBottom: 16 }}>
       <h1 style={{ margin: '0 0 12px', fontSize: 20, fontWeight: 600, letterSpacing: '-0.02em', lineHeight: 1.3 }}>
         {t.boardTitle}
+        {/* "/" keeps the generic heading: it answers the generic search */}
+        {!(slug === 'eu' && page === 1) && ` — ${t[`region_${slug as 'eu' | 'us' | 'ap' | 'cn' | 'all'}`]}`}
+        {page > 1 && ` — ${t.page} ${page}`}
       </h1>
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
         <nav aria-label={t.region} className="region-tabs">

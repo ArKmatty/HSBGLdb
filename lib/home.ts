@@ -126,6 +126,13 @@ export function buildHomeMetadata({
   };
 }
 
+/** Title tag of a patch page: says "Battlegrounds", and carries the site name only if it fits */
+export function patchTitle(title: string): string {
+  const clean = title.replace(/^\[[^\]]*\]\s*/, '');
+  const named = /battlegrounds/i.test(clean) ? clean : `Battlegrounds ${clean}`;
+  return named.length <= 50 ? `${named} | HSBGLdb` : named;
+}
+
 /** A route param as typed: a lone "%" is a valid player name, not an error */
 export function safeDecode(value: string): string {
   try {

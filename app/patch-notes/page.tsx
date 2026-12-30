@@ -6,16 +6,17 @@ import T from '@/components/Translated';
 
 export async function generateMetadata(): Promise<Metadata> {
   const baseUrl = getSiteBaseUrl();
-  const patchNotes = await getPatchNotes();
-  const latestPatch = patchNotes[0];
+  const latest = (await getPatchNotes())[0];
+  const description = 'Hearthstone Battlegrounds patch notes: hero, minion and Tavern spell changes from every update, newest first.'
+    + (latest ? ` Latest: ${latest.title.replace(/^\[[^\]]*\]\s*/, '')}.` : '');
 
   return {
     title: 'Battlegrounds Patch Notes',
     alternates: { canonical: `${baseUrl}/patch-notes` },
-    description: latestPatch?.summary ?? 'Latest Hearthstone Battlegrounds patch notes, balance changes, and meta updates. Stay current with the newest BG changes.',
+    description,
     openGraph: {
       title: 'Battlegrounds Patch Notes',
-      description: 'Latest Hearthstone Battlegrounds patch notes and balance changes',
+      description,
       url: `${baseUrl}/patch-notes`,
       type: 'article',
       siteName: 'Hearthstone Battlegrounds Leaderboard',
@@ -24,7 +25,7 @@ export async function generateMetadata(): Promise<Metadata> {
     twitter: {
       card: 'summary_large_image',
       title: 'Battlegrounds Patch Notes',
-      description: 'Latest Hearthstone Battlegrounds patch notes and balance changes',
+      description,
       images: [`${baseUrl}/api/og?title=Patch%20Notes`],
     },
   };

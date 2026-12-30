@@ -90,6 +90,7 @@ export default function SiteNav() {
           <div style={{ display: 'flex', gap: 2, marginLeft: 8, marginRight: 'auto' }}>
             <Link className="nav-tab" href="/" aria-current={isHome ? 'page' : undefined}>{t.leaderboard}</Link>
             <Link className="nav-tab" href="/patch-notes" aria-current={pathname.startsWith('/patch-notes') ? 'page' : undefined}>{t.patches}</Link>
+            <Link className="nav-tab" href="/mmr" aria-current={pathname === '/mmr' ? 'page' : undefined}>{t.mmr}</Link>
           </div>
 
           <button className="btn-ghost nav-search" onClick={() => setSearchOpen(true)} aria-label={t.searchPlayers} aria-keyshortcuts="/">

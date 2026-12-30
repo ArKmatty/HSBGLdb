@@ -74,7 +74,7 @@ export default async function PlayerPage({ params }: Props) {
   const initialData = {
     historyData: history.map((h) => ({
       mmr: h.rating,
-      date: new Date(h.created_at).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+      date: new Date(h.created_at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }),
       timestamp: new Date(h.created_at).getTime(),
       fullDate: h.created_at,
     })),

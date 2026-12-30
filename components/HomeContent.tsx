@@ -32,6 +32,7 @@ export default async function HomeContent({
     <div style={{ maxWidth: 'var(--page-width)', margin: '0 auto', padding: '20px 16px 64px' }}>
       <LeaderboardHeader
         slug={slug}
+        page={currentPage}
         from={players.length ? from : 0}
         to={players.length ? from + players.length - 1 : 0}
         total={total}

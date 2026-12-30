@@ -23,6 +23,11 @@ export default async function sitemap() {
       priority: 1,
     },
     {
+      url: `${cleanBaseUrl}/mmr`,
+      changeFrequency: 'daily' as const,
+      priority: 0.9,
+    },
+    {
       url: `${cleanBaseUrl}/patch-notes`,
       changeFrequency: 'daily' as const,
       priority: 0.8,

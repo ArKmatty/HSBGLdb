@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { getSiteBaseUrl } from '@/lib/home';
+import { getSiteBaseUrl, patchTitle } from '@/lib/home';
 import Image from 'next/image';
 import { getPatchNote, getPatchNotes } from '@/lib/patchNotes';
 import Link from 'next/link';
@@ -28,7 +28,7 @@ export async function generateMetadata({ params }: PatchNotePageProps): Promise<
   const images = [patch.image_url ?? `${getSiteBaseUrl()}/api/og?title=${encodeURIComponent(patch.title)}`];
 
   return {
-    title: patch.title,
+    title: { absolute: patchTitle(patch.title) },
     description,
     alternates: { canonical: url },
     openGraph: { title: patch.title, description, url, type: 'article', publishedTime: patch.published_at, siteName: 'Hearthstone Battlegrounds Leaderboard', images },
@@ -94,6 +94,11 @@ export default async function PatchNotePage({ params }: PatchNotePageProps) {
         </header>
 
         <PatchBlocks blocks={patch.blocks} />
+
+        <p className="article-next">
+          <Link href="/"><T k="seeLeaderboard" /></Link>
+          <Link href="/mmr"><T k="seeMmr" /></Link>
+        </p>
       </article>
     </div>
   );
