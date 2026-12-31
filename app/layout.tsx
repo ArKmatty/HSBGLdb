@@ -68,7 +68,8 @@ export default function RootLayout({
       '@context': 'https://schema.org',
       '@type': 'WebSite',
       name: 'Hearthstone Battlegrounds Leaderboard',
-      alternateName: ['HS BG Leaderboard', 'Hearthstone BG Leaderboard'],
+      // Google falls back down this list; the lowercase domain must stay last.
+      alternateName: ['HS BG Leaderboard', 'Hearthstone BG Leaderboard', 'HSBGLdb', new URL(baseUrl).hostname],
       url: baseUrl,
     },
     {
