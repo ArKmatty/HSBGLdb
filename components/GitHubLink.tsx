@@ -2,6 +2,7 @@
 import { useTranslations } from '@/lib/locale';
 
 import Link from 'next/link';
+import KofiLink from './KofiLink';
 import { Coffee } from 'lucide-react';
 
 const fab = {
@@ -21,17 +22,14 @@ export default function GitHubLink() {
   const t = useTranslations();
   return (
     <>
-      <a
+      <KofiLink
         className="github-link"
-        href="https://ko-fi.com/arkmattydev"
-        target="_blank"
-        rel="noopener noreferrer"
         aria-label={t.buyCoffee}
         title={t.buyCoffee}
         style={{ ...fab, bottom: 64 }}
       >
         <Coffee size={18} aria-hidden />
-      </a>
+      </KofiLink>
       <Link
         className="github-link"
         href="https://github.com/mattymnt/HSBGLdb"

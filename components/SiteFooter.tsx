@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import T from './Translated';
+import KofiLink from './KofiLink';
 
 export default function SiteFooter() {
   return (
@@ -31,9 +32,9 @@ export default function SiteFooter() {
             </span>
           </div>
          <div style={{ display: 'flex', gap: 16, fontSize: 12 }}>
-           <a href="https://ko-fi.com/arkmattydev" target="_blank" rel="noopener noreferrer" className="footer-link">
+           <KofiLink className="footer-link">
              <T k="buyCoffee" />
-           </a>
+           </KofiLink>
            <Link
              href="https://github.com/mattymnt/HSBGLdb"
              target="_blank"
