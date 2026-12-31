@@ -25,7 +25,7 @@ export default function SiteFooter() {
          }}
        >
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-             <Image src="/logo.png" alt="Hearthstone Battlegrounds Leaderboard" width={20} height={20} style={{ objectFit: 'contain', background: 'var(--bg-surface)', borderRadius: 4 }} />
+             <Image src="/logo.png" alt="Hearthstone Battlegrounds Leaderboard" width={20} height={20} style={{ objectFit: 'contain' }} />
             <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
               <T k="disclaimer" />
             </span>
