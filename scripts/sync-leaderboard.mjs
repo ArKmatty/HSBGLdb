@@ -11,6 +11,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { cleanupOldRows } from './cleanup.mjs';
 import { fetchRegion } from './fetch-leaderboard.mjs';
+import { thresholds } from './mmr.mjs';
 
 const SUPABASE_URL = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -38,6 +39,16 @@ async function saveRegion(region, rows, now) {
   return data;
 }
 
+/** The day's thresholds; a later run of the same day overwrites them. */
+async function saveThresholds(region, season, rows, now) {
+  const { error } = await supabase
+    .from('mmr_daily')
+    .upsert({ region, day: now.slice(0, 10), season, ratings: thresholds(rows) })
+    .abortSignal(AbortSignal.timeout(30_000));
+  if (error) console.error(`[${region}] Thresholds not saved:`, error.message);
+  return !error;
+}
+
 async function main() {
   const now = new Date().toISOString();
   const failed = [];
@@ -56,7 +67,8 @@ async function main() {
 
     // An empty answer would mark every player as dropped out, so skip it
     const changes = rows.length ? await saveRegion(region, rows, now) : null;
-    if (changes === null) failed.push(region);
+    const saved = changes !== null && (!seasonId || (await saveThresholds(region, seasonId, rows, now)));
+    if (!saved) failed.push(region);
     console.log(`[SYNC] ${region}: fetched ${rows.length}, changes ${changes ?? 'not saved'}`);
   }
 

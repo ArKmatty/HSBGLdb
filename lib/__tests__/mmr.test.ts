@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { mmrThresholds } from '../mmr';
+import { MMR_RANKS, mmrThresholds } from '../mmr';
+import * as script from '../../scripts/mmr.mjs';
 import { patchTitle } from '../home';
 
 describe('mmrThresholds', () => {
@@ -9,6 +10,14 @@ describe('mmrThresholds', () => {
       .filter(p => p.rank !== 10).reverse();
     expect(mmrThresholds(players)).toEqual({ values: [1000, 990, 951, null, null, null], updatedAt: '2026-12-02' });
     expect(mmrThresholds([]).updatedAt).toBeNull();
+  });
+});
+
+describe('thresholds of the scripts', () => {
+  it('match the ones of the page', () => {
+    const players = Array.from({ length: 500 }, (_, i) => ({ rank: i + 1, rating: 20000 - i, updated_at: '' })).filter(p => p.rank !== 50).reverse();
+    expect(script.MMR_RANKS).toEqual([...MMR_RANKS]);
+    expect(script.thresholds(players)).toEqual(mmrThresholds(players).values);
   });
 });
 

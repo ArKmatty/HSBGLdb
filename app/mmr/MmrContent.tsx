@@ -1,10 +1,12 @@
 "use client";
 
 import Link from 'next/link';
+import MmrHistory from './MmrHistory';
 import { useLocale, useTranslations } from '@/lib/locale';
 import { ShortDate } from '@/components/Translated';
 import { homeHref } from '@/lib/home';
 import { MMR_RANKS } from '@/lib/mmr';
+import type { MmrDay } from '@/lib/mmrHistory';
 
 interface RegionThresholds {
   region: string;
@@ -12,7 +14,7 @@ interface RegionThresholds {
   updatedAt: string | null;
 }
 
-export default function MmrContent({ regions }: Readonly<{ regions: RegionThresholds[] }>) {
+export default function MmrContent({ regions, daily }: Readonly<{ regions: RegionThresholds[]; daily: MmrDay[] }>) {
   const t = useTranslations();
   const tag = useLocale() === 'it' ? 'it-IT' : 'en-US';
 
@@ -50,6 +52,8 @@ export default function MmrContent({ regions }: Readonly<{ regions: RegionThresh
         </table>
       </div>
 
+      <MmrHistory daily={daily} current={regions} />
+
       <div className="mmr-faq">
         <h2>{t.mmrQ1}</h2>
         <p>{t.mmrA1}</p>
@@ -57,6 +61,8 @@ export default function MmrContent({ regions }: Readonly<{ regions: RegionThresh
         <p>{t.mmrA2}</p>
         <h2>{t.mmrQ3}</h2>
         <p>{t.mmrA3}</p>
+        <h2>{t.mmrQ4}</h2>
+        <p>{t.mmrA4}</p>
       </div>
 
       <p className="article-next">
