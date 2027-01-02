@@ -51,3 +51,17 @@ export function formatTooltipDate(timestamp: number, locale: string): string {
     minute: '2-digit',
   });
 }
+
+const MMR_STEPS = [50, 100, 250, 500, 1000, 2500, 5000];
+
+/** Round Y axis ticks that enclose every rating, at most six of them. */
+export function mmrTicks(values: number[]): number[] {
+  if (!values.length) return [];
+  // The margin keeps the line off the edges of the chart
+  const min = Math.min(...values) - 10;
+  const max = Math.max(...values) + 10;
+  const step = MMR_STEPS.find(s => (max - min) / s <= 4) ?? MMR_STEPS[MMR_STEPS.length - 1];
+  const first = Math.floor(min / step) * step;
+  const count = Math.ceil(max / step) - first / step + 1;
+  return Array.from({ length: count }, (_, i) => first + i * step);
+}

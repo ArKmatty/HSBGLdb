@@ -5,7 +5,7 @@ import { XAxis, YAxis, Tooltip, ResponsiveContainer, AreaChart, Area } from 'rec
 import { pointsInRange } from '@/lib/stats';
 import { ChartSkeleton } from '@/components/Skeleton';
 import { useTranslations } from '@/lib/locale';
-import { type TimeRange, formatXAxisDate, formatTooltipDate, RANGE_MS, uniqueTicks } from '@/lib/chartUtils';
+import { type TimeRange, formatXAxisDate, formatTooltipDate, RANGE_MS, uniqueTicks, mmrTicks } from '@/lib/chartUtils';
 
 interface HistoryPoint {
   mmr: number;
@@ -50,6 +50,8 @@ export default function MMRChart({ historyData, timeRange, locale, loadingHistor
     return ticks;
   }, [chartData, timeRange, locale]);
 
+  const yTicks = mmrTicks(chartData.map(d => d.mmr));
+
   if (loadingHistory) {
     return <ChartSkeleton />;
   }
@@ -81,7 +83,8 @@ export default function MMRChart({ historyData, timeRange, locale, loadingHistor
             ticks={xAxisTicks}
           />
           <YAxis
-            domain={['dataMin - 150', 'dataMax + 150']}
+            domain={[yTicks[0], yTicks[yTicks.length - 1]]}
+            ticks={yTicks}
             stroke="var(--text-muted)"
             fontSize={11}
             tickLine={false}
